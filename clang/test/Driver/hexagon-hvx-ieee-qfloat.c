@@ -87,3 +87,12 @@
 // RUN: -mno-hvx-qfloat -mhvx-ieee-fp 2>&1 | FileCheck -check-prefix=CHECK-PRE-V79 %s
 // RUN: %clang -c %s -### -target hexagon-unknown-elf -mv79 -mhvx=v75 \
 // RUN: -mhvx-ieee-fp -mno-hvx-qfloat 2>&1 | FileCheck -check-prefix=CHECK-PRE-V79 %s
+
+// Lossy QFloat sets the target mode and frontend fast-math flags, without
+// forwarding the removed LLVM -fast-math option.
+// CHECK-LOSSY: "-mllvm" "-hexagon-qfloat-mode=lossy"
+// CHECK-LOSSY-NOT: "-fast-math=true"
+// RUN: %clang -c %s -### -target hexagon-unknown-elf -mv79 -mhvx \
+// RUN:   -mhvx-qfloat=lossy 2>&1 | FileCheck -check-prefix=CHECK-LOSSY %s
+// RUN: %clang -c %s -target hexagon-unknown-elf -mv79 -mhvx \
+// RUN:   -mhvx-qfloat=lossy -o %t.o
