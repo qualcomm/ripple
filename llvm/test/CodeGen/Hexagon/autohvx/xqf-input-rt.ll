@@ -1,9 +1,9 @@
 ; Tests qf operations with Rt types along with hf/sf and qf16 operands
 ; for strict-ieee mode
 
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s --check-prefix=STRICT-IEEE
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true -hexagon-qfloat-mode=ieee -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s --check-prefix=COMPLIANT-IEEE
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true -hexagon-qfloat-mode=lossy -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s --check-prefix=LOSSY-SUBNORMAL
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s --check-prefix=STRICT-IEEE
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -hexagon-qfloat-mode=ieee -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s --check-prefix=COMPLIANT-IEEE
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -hexagon-qfloat-mode=lossy -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s --check-prefix=LOSSY-SUBNORMAL
 
 
 ; Tests qf16 = vmpy(hf, Rt32.hf)

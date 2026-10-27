@@ -152,9 +152,18 @@ using namespace llvm;
 
 extern cl::opt<QFloatMode> QFloatModeValue;
 
-// Master flag to enable XQF generations
+// Explicit override for XQF generation. When omitted, selecting a non-legacy
+// QFloat mode enables the pass automatically.
 cl::opt<bool> EnableHVXXQFloat("enable-xqf-gen", cl::init(false),
-                               cl::desc("Enable XQFloat generations"));
+                               cl::desc("Enable or disable XQFloat generations "
+                                        "(default: enabled for non-legacy "
+                                        "QFloat modes)"));
+
+static bool isHexagonXQFloatGenerationEnabled() {
+  return QFloatModeValue != QFloatMode::Legacy &&
+         (!EnableHVXXQFloat.getNumOccurrences() || EnableHVXXQFloat);
+}
+
 // Master flag to remove extraneous qf to sf/hf conversions
 cl::opt<bool>
     EnableConversionsRemoval("enable-rem-conv", cl::init(false),
@@ -2115,13 +2124,19 @@ bool HexagonXQFloatGenerator::HandleLossyLegacy(MachineFunction &MF) {
 }
 
 bool HexagonXQFloatGenerator::runOnMachineFunction(MachineFunction &MF) {
-  if (!EnableHVXXQFloat || (QFloatModeValue == QFloatMode::Legacy))
+  if (!isHexagonXQFloatGenerationEnabled())
     return false;
 
   bool Changed = false;
   HST = &MF.getSubtarget<HexagonSubtarget>();
   HII = HST->getInstrInfo();
   MRI = &MF.getRegInfo();
+
+  if (!HST->useHVXOps() || !HST->useHVXV79Ops()) {
+    LLVM_DEBUG(
+        dbgs() << "\nSkipping XQFloat Generator pass: requires HVX V79+");
+    return false;
+  }
 
   if (EnableConversionsRemoval &&
       !(QFloatModeValue == QFloatMode::StrictIEEE)) {

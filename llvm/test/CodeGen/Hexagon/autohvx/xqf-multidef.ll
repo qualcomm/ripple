@@ -2,10 +2,10 @@
 ; a sf type, but another comes from a qf generating instruction.
 
 ; REQUIRES: asserts
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float \
 ; RUN: -hexagon-qfloat-mode=ieee -mattr=+hvxv79,+hvx-length128B -debug-only=handle-qfp \
 ; RUN: 2>&1 < %s -o /dev/null | FileCheck %s
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -force-hvx-float -enable-xqf-gen=true \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -force-hvx-float \
 ; RUN: -hexagon-qfloat-mode=ieee -mattr=+hvxv81,+hvx-length128B -debug-only=handle-qfp \
 ; RUN: 2>&1 < %s -o /dev/null | FileCheck %s
 

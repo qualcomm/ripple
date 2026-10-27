@@ -1,10 +1,10 @@
 ; Checks for presence of any mismatch, ie. an use of qf operand
 ; as a sf/hf type or vice versa
 
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float \
 ; RUN: -hexagon-qfloat-mode=ieee -mattr=+hvxv79,+hvx-length128B \
 ; RUN: -enable-postra-xqf-check 2>&1 < %s  -o /dev/null | FileCheck %s
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -force-hvx-float -enable-xqf-gen=true \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -force-hvx-float \
 ; RUN: -hexagon-qfloat-mode=ieee -mattr=+hvxv81,+hvx-length128B \
 ; RUN: -enable-postra-xqf-check 2>&1 < %s  -o /dev/null | FileCheck %s
 

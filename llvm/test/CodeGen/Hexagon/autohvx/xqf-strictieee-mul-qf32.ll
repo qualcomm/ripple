@@ -1,6 +1,6 @@
 ; Tests strict-ieee mode for XQFloat for multiplication 32-bit
 
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s -check-prefix=CHECK
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s -check-prefix=CHECK
 
 ; Test qf32 = vmpy(sf, sf)
 ; Normalization of inputs

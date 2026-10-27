@@ -2,7 +2,7 @@
 ; It should NOT be.
 
 ; RUN: llc -mtriple=hexagon -O0 -mv79 -mattr=+hvxv79,+hvx-length128b,+hvx-qfloat \
-; RUN: -enable-xqf-gen=true -hexagon-qfloat-mode=lossy < %s -o - | FileCheck %s
+; RUN: -hexagon-qfloat-mode=lossy < %s -o - | FileCheck %s
 
 ; CHECK-LABEL: main:
 ; CHECK: v[[SH:[0-9]+]] = vxor(v[[SH]],v[[SH]])

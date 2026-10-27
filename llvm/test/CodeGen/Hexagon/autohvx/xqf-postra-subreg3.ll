@@ -2,7 +2,7 @@
 
 ; REQUIRES: asserts
 ; RUN: llc -O2 -mtriple=hexagon -mattr=+hvxv81,+hvx-length128B \
-; RUN: -enable-xqf-gen=true -hexagon-qfloat-mode=lossy \
+; RUN: -hexagon-qfloat-mode=lossy \
 ; RUN: -debug-only=handle-qfp -enable-postra-xqf-check < %s 2>&1 -o - | FileCheck %s
 
 ; CHECK: Mismatch: qf32 type used as sf at operand

@@ -426,9 +426,10 @@ bool HexagonPassConfig::addInstSelector() {
     addPass(createHexagonOptimizeSZextends());
 
   addPass(createHexagonISelDag(TM, getOptLevel()));
-  // Run the QFloat mode code generation pass only if v79 or greater.
-  // Do not run this pass, if legacy mode is passed on command line.
-  if (HST->useHVXV79Ops() && (QFloatModeValue != QFloatMode::Legacy))
+  // Run the QFloat mode code generation pass only with HVX v79 or greater.
+  // Do not add this pass for legacy mode.
+  if (HST->useHVXOps() && HST->useHVXV79Ops() &&
+      QFloatModeValue != QFloatMode::Legacy)
     addPass(createHexagonXQFloatGenerator());
 
   if (!NoOpt) {

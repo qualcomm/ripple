@@ -3,19 +3,19 @@
 ; runs without hexagon-qfloat-mode flag explicitly set.
 
 ; REQUIRES: asserts
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float \
 ; RUN: -hexagon-qfloat-mode=legacy -mattr=+hvxv79,+hvx-length128B -debug-only=handle-qfp \
 ; RUN: 2>&1 < %s -o /dev/null | FileCheck %s --check-prefix LEGACY
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float \
 ; RUN: -mattr=+hvxv79,+hvx-length128B -debug-only=handle-qfp \
 ; RUN: 2>&1 < %s -o /dev/null | FileCheck %s --check-prefix LEGACY
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float \
 ; RUN: -hexagon-qfloat-mode=lossy -mattr=+hvxv79,+hvx-length128B -debug-only=handle-qfp \
 ; RUN: 2>&1 < %s -o /dev/null | FileCheck %s --check-prefix LOSSY
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float \
 ; RUN: -hexagon-qfloat-mode=ieee -mattr=+hvxv79,+hvx-length128B -debug-only=handle-qfp \
 ; RUN: 2>&1 < %s -o /dev/null | FileCheck %s --check-prefix IEEE
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float \
 ; RUN: -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv79,+hvx-length128B -debug-only=handle-qfp \
 ; RUN: 2>&1 < %s -o /dev/null | FileCheck %s --check-prefix STRICT-IEEE
 

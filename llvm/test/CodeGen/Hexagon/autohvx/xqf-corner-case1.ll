@@ -6,13 +6,13 @@
 ; and add a new add instr, deleting the original instr. We check for the
 ; deletion here.
 ; REQUIRES: asserts
-; RUN: llc --mtriple=hexagon-- -O2 -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79 -enable-xqf-gen=true -hexagon-qfloat-mode=strict-ieee \
+; RUN: llc --mtriple=hexagon-- -O2 -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79 -hexagon-qfloat-mode=strict-ieee \
 ; RUN: -debug-only=hexagon-xqf-gen 2>&1 < %s | FileCheck %s --check-prefix STRICT-IEEE
-; RUN: llc --mtriple=hexagon-- -O2 -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79 -enable-xqf-gen=true -hexagon-qfloat-mode=ieee \
+; RUN: llc --mtriple=hexagon-- -O2 -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79 -hexagon-qfloat-mode=ieee \
 ; RUN: -debug-only=hexagon-xqf-gen 2>&1 < %s | FileCheck %s --check-prefix COMPLIANT-IEEE
-; RUN: llc --mtriple=hexagon-- -O2 -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv81 -enable-xqf-gen=true -hexagon-qfloat-mode=strict-ieee \
+; RUN: llc --mtriple=hexagon-- -O2 -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv81 -hexagon-qfloat-mode=strict-ieee \
 ; RUN: -debug-only=hexagon-xqf-gen 2>&1 < %s | FileCheck %s --check-prefix STRICT-IEEE
-; RUN: llc --mtriple=hexagon-- -O2 -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv81 -enable-xqf-gen=true -hexagon-qfloat-mode=ieee \
+; RUN: llc --mtriple=hexagon-- -O2 -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv81 -hexagon-qfloat-mode=ieee \
 ; RUN: -debug-only=hexagon-xqf-gen 2>&1 < %s | FileCheck %s --check-prefix COMPLIANT-IEEE
 
 ; STRICT-IEEE: Generating code for STRICT-IEEE mode
