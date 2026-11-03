@@ -2328,7 +2328,12 @@ static void addQFloatBackendArg(const Driver &D, const ArgList &Args,
 
   if (Arg *A = Args.getLastArg(options::OPT_mhexagon_hvx_qfloat,
                                options::OPT_mhexagon_hvx_qfloat_EQ,
-                               options::OPT_mhexagon_hvx_ieee_fp)) {
+                               options::OPT_mno_hexagon_hvx_qfloat,
+                               options::OPT_mhexagon_hvx_ieee_fp,
+                               options::OPT_mno_hexagon_hvx_ieee_fp)) {
+    if (A->getOption().matches(options::OPT_mno_hexagon_hvx_qfloat) ||
+        A->getOption().matches(options::OPT_mno_hexagon_hvx_ieee_fp))
+      return;
     if (HvxVerNum >= 79) {
       if (A->getOption().matches(options::OPT_mhexagon_hvx_qfloat_EQ)) {
         const char *Mode =

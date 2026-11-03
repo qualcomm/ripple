@@ -19,6 +19,8 @@
 #include "llvm/Support/Path.h"
 #include "llvm/Support/VirtualFileSystem.h"
 
+#include <algorithm>
+
 using namespace clang::driver;
 using namespace clang::driver::tools;
 using namespace clang::driver::toolchains;
@@ -151,13 +153,30 @@ static void handleHVXTargetFeatures(const Driver &D, const ArgList &Args,
   if (auto F = checkFlagHvxVersion(
           options::OPT_mhexagon_hvx_ieee_fp, options::OPT_mhexagon_hvx_ieee_fp,
           options::OPT_mno_hexagon_hvx_ieee_fp, /*CheckMode=*/false, 68)) {
-    Features.push_back(*F);
+    // On v79 and above, there is no IEEE/Qranium hardware. Treat
+    // -mhvx-ieee-fp as a compatibility spelling for QFloat IEEE mode without
+    // passing the removed IEEE instruction extension to the backend.
+    // addQFloatBackendArg passes "-mllvm -hexagon-qfloat-mode=ieee"
+    // separately.
+    if (HvxVerNum >= 79 && *F == "+hvx-ieee-fp") {
+      // IEEE compatibility mode requires QFloat. Check the effective QFloat
+      // option so that an overridden disable flag does not cause an error.
+      if (Arg *A = Args.getLastArg(options::OPT_mhexagon_hvx_qfloat,
+                                  options::OPT_mhexagon_hvx_qfloat_EQ,
+                                  options::OPT_mno_hexagon_hvx_qfloat);
+          A && A->getOption().matches(options::OPT_mno_hexagon_hvx_qfloat)) {
+        D.Diag(diag::err_drv_argument_not_allowed_with)
+            << "-mhvx-ieee-fp" << "-mno-hvx-qfloat";
+        return;
+      }
+      Features.erase(
+          std::remove(Features.begin(), Features.end(), "+hvx-ieee-fp"),
+          Features.end());
+      Features.push_back("+hvx-qfloat");
+    } else {
+      Features.push_back(*F);
+    }
   }
-
-  // On v79 and above, there is no IEEE hardware. Treat -mhvx-ieee-fp
-  // as "qfloat mode ieee".
-  if (HvxVerNum >= 79 && Args.getLastArg(options::OPT_mhexagon_hvx_ieee_fp))
-    Features.push_back("+hvx-qfloat");
 }
 
 // Hexagon target features.
