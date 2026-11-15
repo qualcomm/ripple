@@ -277,7 +277,7 @@ static __SIZE_TYPE__ shuffle_unzip(__SIZE_TYPE__ dst_id, __SIZE_TYPE__ n) {
     using PtrType = __RippleTyTraits::remove_reference<decltype(ptr)>::type;   \
     PtrType ptr2 = (ptr) + (nv);                                               \
     PtrType ptr3 = ptr2 + (nv);                                                \
-    PtrType *ptr4 = ptr3 + (nv);                                               \
+    PtrType ptr4 = ptr3 + (nv);                                                \
     rzip_unzip_quads(v, nv, (ptr)[v], ptr2[v], ptr3[v], ptr4[v], unzipped0,    \
                      unzipped1, unzipped2, unzipped3);                         \
   }
