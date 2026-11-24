@@ -73,12 +73,10 @@ RIPPLE_CANDIDATE_INLINE v64u16 ripple_pure_ew_hvx_quantize_f32_to_u16(
 
   xf = xf * scale_f;
 
-  uint32_t xf_bits;
-  __builtin_memcpy(&xf_bits, &xf, sizeof(xf));
+  uint32_t xf_bits = ripple_reinterp_u32(BS, xf);
   int32_t sign_bits = xf_bits & 0x80000000;
   sign_bits = sign_bits | 0x3F000000;
-  float sign_f;
-  __builtin_memcpy(&sign_f, &sign_bits, sizeof(sign_bits));
+  float sign_f = ripple_reinterp_f32(BS, sign_bits);
   xf = xf + sign_f;
 
   int32_t xw = static_cast<int32_t>(xf);

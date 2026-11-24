@@ -48,8 +48,7 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_sqrtf(f32t32 vx) {
   const float TWO_POWER_64 = 0x1p64f;
   const float TWO_POWER_MINUS_32 = 0x1p-32f;
 
-  unsigned int xbits;
-  __builtin_memcpy(&xbits, &x, sizeof(xbits));
+  uint32_t xbits = ripple_reinterp_u32(BS, x);
 
   float result = 0;
   // Special cases
@@ -66,12 +65,11 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_sqrtf(f32t32 vx) {
       scale = ripple_broadcast(BS, 0b1, TWO_POWER_MINUS_32);
     }
 
-    __builtin_memcpy(&xbits, &x, sizeof(xbits));
+    xbits = ripple_reinterp_u32(BS, x);
 
     // Evil FP bit-level hacking from Quake III (from quake3/code/game/q_math.c)
     xbits = 0x5F3759DFu - (xbits >> 1);
-    float y;
-    __builtin_memcpy(&y, &xbits, 4);
+    float y = ripple_reinterp_f32(BS, xbits);
 
     // 3 Newton Raphson iterations for sqrt
     float x2 = x * 0.5f;

@@ -57,9 +57,8 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_logbf(f32t32 vx) {
   //    leading zeros.
 
   float result = ripple_broadcast(BS, 0b1, 0);
-  unsigned int x_bits;
   float X = __builtin_fabsf(x);
-  __builtin_memcpy(&x_bits, &X, sizeof(x_bits));
+  uint32_t x_bits = ripple_reinterp_u32(BS, X);
   unsigned int exp = (x_bits >> 23) & 0xffU;
 
   if (X == 0.f) {
@@ -95,9 +94,8 @@ RIPPLE_CANDIDATE_INLINE i32t32 ripple_ew_pure_ilogbf(f32t32 vx) {
   //    leading zeros.
 
   int result = ripple_broadcast(BS, 0b1, 0);
-  unsigned int x_bits;
   float X = __builtin_fabsf(x);
-  __builtin_memcpy(&x_bits, &X, sizeof(x_bits));
+  uint32_t x_bits = ripple_reinterp_u32(BS, X);
   unsigned int exp = (x_bits >> 23) & 0xffU;
 
   if (X == 0.f) {

@@ -71,8 +71,7 @@ RIPPLE_CANDIDATE_INLINE v64bf16 ripple_ew_pure_to_bf16_trunc(v64f32 In) {
     bool NonZeroCutMantissa = CutMantissa != 0;                                \
     uint16_t TruncWithNan =                                                    \
         (TruncsToInf & NonZeroCutMantissa) ? SignedNan : Truncated;            \
-    __bf16 Result;                                                             \
-    __builtin_memcpy(&Result, &TruncWithNan, sizeof(Result));                  \
+    __bf16 Result = ripple_reinterp_bf16((b), TruncWithNan);                   \
     ripple_to_vec<64>(Result);                                                 \
   })
 
@@ -86,8 +85,7 @@ RIPPLE_CANDIDATE_INLINE v64bf16 ripple_ew_pure_to_bf16_round(v64f32 Vin) {
   constexpr uint32_t Oxonef = 0x0001FFFF;
   ripple_block_t b = ripple_set_block_shape(0, 64);
   float In = vec_to_ripple(b, Vin);
-  uint32_t bits;
-  __builtin_memcpy(&bits, &In, sizeof(bits));
+  uint32_t bits = ripple_reinterp_u32(b, In);
   if (((bits & Oxonef) != OxeightOOO) & ((bits & OxeightOOO) == OxeightOOO) &
       ((bits & 0x7F800000) != 0x7F800000)) {
     bits += OxeightOOO;

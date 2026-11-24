@@ -232,7 +232,7 @@ RIPPLE_INTRIN_INLINE f32t32 __ripple_trig_paynehanekf(f32t32 vx,
             _RIPPLE_TO_VEC(128, unsigned char, BSlookup_idxstack, indices),
             _RIPPLE_TO_VEC(64, unsigned short, BSlookup_tbl,
                            two_over_pi_tbl_prepared)));
-    unsigned int window_i_ip1_pair = ripple_reinterp_u32(
+    uint32_t window_i_ip1_pair = ripple_reinterp_u32(
         BSlookup_out, ripple_shuffle(looked_up, __ripple_trig_shuffoe));
     windows[i] = (unsigned short)ripple_slice(window_i_ip1_pair, -1, 0);
     windows[i + 1] = (unsigned short)ripple_slice(window_i_ip1_pair, -1, 1);
