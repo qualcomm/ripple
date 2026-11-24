@@ -107,8 +107,7 @@ RIPPLE_INTRIN_INLINE f32t32 __ripple_log_log2f_and_scale(f32t32 vx,
   ripple_block_t BS = ripple_set_block_shape(0, 32);
   float x = _VEC_TO_RIPPLE(32, float, BS, vx);
   float log2x = ripple_broadcast(BS, 0b1, 0.f);
-  unsigned int xbits;
-  __builtin_memcpy(&xbits, &x, sizeof(xbits));
+  uint32_t xbits = ripple_reinterp_u32(BS, x);
 
   if (__ripple_log_is_posinf_or_nan(xbits)) {
     log2x = x;
@@ -208,14 +207,12 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_acoshf(f32t32 vx) {
     y = x;
   } else if (x >= 0x1p11f) {
     // Add 1 to log2(x) instead of forming 2*x, which could overflow.
-    unsigned int xbits;
-    __builtin_memcpy(&xbits, &x, sizeof(xbits));
+    uint32_t xbits = ripple_reinterp_u32(BS, x);
     y = (_log2f_from_bits(xbits) + 1.0f) * LN2;
   } else if (x >= 2.0f) {
     float radicand = (x + 1.0f) * (x - 1.0f);
     float log_arg = x + _ripple_log_sqrtin1to2to22(radicand);
-    unsigned int log_arg_bits;
-    __builtin_memcpy(&log_arg_bits, &log_arg, sizeof(log_arg_bits));
+    uint32_t log_arg_bits = ripple_reinterp_u32(BS, log_arg);
     y = _log2f_from_bits(log_arg_bits) * LN2;
   } else if (x >= 1.0f) {
     float t = x - 1.0f;
@@ -274,14 +271,12 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_asinhf(f32t32 vx) {
     y = X;
   } else if (X >= TWO_POWER_11) {
     // See (a) above.
-    unsigned int xbits;
-    __builtin_memcpy(&xbits, &X, sizeof(xbits));
+    uint32_t xbits = ripple_reinterp_u32(BS, X);
     y = (_log2f_from_bits(xbits) + 1.0f) * LN2;
   } else if (X >= 0.4f) {
     // See (b) above.
     float log_arg = X + _ripple_log_sqrtin1to2to22(X * X + 1.0f);
-    unsigned int log_arg_bits;
-    __builtin_memcpy(&log_arg_bits, &log_arg, sizeof(log_arg_bits));
+    uint32_t log_arg_bits = ripple_reinterp_u32(BS, log_arg);
     y = _log2f_from_bits(log_arg_bits) * LN2;
   } else {
     // See (c) above.
@@ -333,8 +328,7 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_atanhf(f32t32 vx) {
   } else if (X >= ATANH_LOG_THRESHOLD) {
     // See (c) above.
     float log_arg = (1.0f + X) / (1.0f - X);
-    unsigned int log_arg_bits;
-    __builtin_memcpy(&log_arg_bits, &log_arg, sizeof(log_arg_bits));
+    uint32_t log_arg_bits = ripple_reinterp_u32(BS, log_arg);
     y = _log2f_from_bits(log_arg_bits) * HALF_LN2;
   } else {
     // See (d) above.
@@ -437,8 +431,7 @@ __ripple_log_log2f16_and_scale(f16t64 vx, const _Float16 scale) {
   ripple_block_t BS = ripple_set_block_shape(0, 64);
   _Float16 hx = _VEC_TO_RIPPLE(64, _Float16, BS, vx);
   _Float16 log2x = ripple_broadcast(BS, 0b1, (_Float16)(0.0f));
-  unsigned short xbits;
-  __builtin_memcpy(&xbits, &hx, sizeof(xbits));
+  uint16_t xbits = ripple_reinterp_u16(BS, hx);
 
   if (__ripple_log_is_posinf_or_nan_f16(xbits)) {
     log2x = hx;

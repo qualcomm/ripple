@@ -61,30 +61,27 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_cbrtf(f32t32 vx) {
   const float TWO_POWER_72 = 0x1p72f;
   const float TWO_POWER_MINUS_24 = 0x1p-24f;
 
-  unsigned int xbits;
-  __builtin_memcpy(&xbits, &x, sizeof(xbits));
+  uint32_t xbits = ripple_reinterp_u32(BS, x);
   // abits: binary repr of fabs(x).
-  unsigned int abits = xbits & 0x7fffffffU;
+  uint32_t abits = xbits & 0x7fffffffU;
 
   float result = x;
   // Special cases: preserve signed zero, infinities, and NaN payloads.
   if (!__ripple_cbrt_is_zero_inf_or_nan(xbits)) {
-    float ax;
-    __builtin_memcpy(&ax, &abits, sizeof(ax));
+    float ax = ripple_reinterp_f32(BS, abits);
 
     // Handle subnormals: scale up, compute, scale back.
     float scale = ripple_broadcast(BS, 0b1, 1.0f);
     if (abits < 0x00800000U) {
       ax *= TWO_POWER_72;
       scale = ripple_broadcast(BS, 0b1, TWO_POWER_MINUS_24);
-      __builtin_memcpy(&abits, &ax, sizeof(abits));
+      abits = ripple_reinterp_u32(BS, ax);
     }
 
     // Bit-level initial approximation for inverse cbrt(abs(x)), similar
     // to quake-III's approximation of rsqrt(x).
     unsigned int tbits = 0x54a2fa8cU - __ripple_cbrt_udiv3(abits);
-    float t;
-    __builtin_memcpy(&t, &tbits, sizeof(t));
+    float t = ripple_reinterp_f32(BS, tbits);
 
     // Use Newton Raphson for (1/t^3 - x) = 0, to get
     // the inverse cbrt.

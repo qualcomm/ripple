@@ -52,10 +52,8 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_nextafterf(f32t32 vx, f32t32 vy) {
   if (__builtin_isnan(x) || __builtin_isnan(y)) {
     result = ripple_broadcast(BS, 0b1, __builtin_nanf(""));
   } else {
-    unsigned int x_bits;
-    unsigned int y_bits;
-    __builtin_memcpy(&x_bits, &x, sizeof(x_bits));
-    __builtin_memcpy(&y_bits, &y, sizeof(y_bits));
+    uint32_t x_bits = ripple_reinterp_u32(BS, x);
+    uint32_t y_bits = ripple_reinterp_u32(BS, y);
     unsigned int x_abs = x_bits & 0x7fffffffU;
     unsigned int y_abs = y_bits & 0x7fffffffU;
     // A clear sign bit counts as positive, including positive zero.
@@ -77,7 +75,7 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_nextafterf(f32t32 vx, f32t32 vy) {
                         : x_bits + 1U;
     }
 
-    __builtin_memcpy(&result, &result_bits, sizeof(result));
+    result = ripple_reinterp_f32(BS, result_bits);
   }
   return _RIPPLE_TO_VEC(32, float, BS, result);
 }
@@ -93,10 +91,8 @@ RIPPLE_CANDIDATE_INLINE f16t64 ripple_ew_pure_nextafterf16(f16t64 vx,
   if (__builtin_isnan(x) || __builtin_isnan(y)) {
     result = ripple_broadcast(BS, 0b1, (_Float16)__builtin_nanf(""));
   } else {
-    unsigned short x_bits;
-    unsigned short y_bits;
-    __builtin_memcpy(&x_bits, &x, sizeof(x_bits));
-    __builtin_memcpy(&y_bits, &y, sizeof(y_bits));
+    uint16_t x_bits = ripple_reinterp_u16(BS, x);
+    uint16_t y_bits = ripple_reinterp_u16(BS, y);
     unsigned short x_abs = x_bits & 0x7fffU;
     unsigned short y_abs = y_bits & 0x7fffU;
     // A clear sign bit counts as positive, including positive zero.
@@ -118,7 +114,7 @@ RIPPLE_CANDIDATE_INLINE f16t64 ripple_ew_pure_nextafterf16(f16t64 vx,
                         : x_bits + 1U;
     }
 
-    __builtin_memcpy(&result, &result_bits, sizeof(result));
+    result = ripple_reinterp_f16(BS, result_bits);
   }
   return _RIPPLE_TO_VEC(64, _Float16, BS, result);
 }
