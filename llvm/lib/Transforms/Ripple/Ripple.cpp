@@ -4710,7 +4710,7 @@ void Ripple::genVectorInstructions() {
         TM ? TM->getSubtargetImpl(F)->getTargetLowering() : nullptr;
     auto maskTy = VectorType::get(irBuilder.getInt1Ty(), toShape.flatShape(),
                                   /*Scalable*/ false);
-    if (TLI &&
+    if (TLI && cmp->getOperand(0)->getType()->isIntegerTy() &&
         !TLI->shouldExpandGetActiveLaneMask(
             EVT::getEVT(maskTy), EVT::getEVT(cmp->getOperand(0)->getType())) &&
         toShape.nonEmptyDims().count() == 1 &&
