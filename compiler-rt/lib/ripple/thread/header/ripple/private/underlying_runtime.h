@@ -11,6 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 #pragma once
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -43,6 +44,19 @@ extern void _ripple_clear_thd_block(void *underlying, unsigned block_id);
 extern ripple_thd_block_t _ripple_thd_init(int PE_id, void *underlying,
                                            unsigned n_blocks, unsigned n_thd,
                                            unsigned flags, unsigned max_dims);
+
+/// @brief size in bytes of a Ripple thread block.
+extern size_t _size_thd_block(void);
+
+/// @brief size in bytes of the iteration servers of a set of blocks.
+/// Defined in the common core (ripple_thd.c); to be used by the client runtime
+/// to size its allocation.
+extern size_t _size_its(unsigned max_dims, unsigned n_thd, unsigned flags);
+
+/// @brief size in bytes of the barriers of a set of blocks.
+/// Defined in the common core (ripple_thd.c); to be used by the client runtime
+/// to size its allocation.
+extern size_t _size_bars(unsigned max_dims, unsigned n_thd, unsigned flags);
 
 #ifdef __cplusplus
 } // extern "C"
