@@ -156,15 +156,6 @@ RIPPLE_THD_SCALAR
 extern void qthd_runtime_exit(qthd_runtime_t *rt) { qurt_free(rt); }
 
 // | ripple_thread_blocks | it_servs | barriers |
-RIPPLE_THD_SCALAR
-extern size_t _size_its(unsigned max_dims, unsigned n_thd, unsigned flags);
-RIPPLE_THD_SCALAR
-extern size_t _size_bars(unsigned max_dims, unsigned n_thd, unsigned flags);
-
-/// @brief size of a thread block (for other modules)
-RIPPLE_THD_SCALAR
-extern size_t _size_thd_block() { return sizeof(struct ripple_thread_block); }
-
 /// @brief initializes @p n_blocks ripple thd blocks associated with the
 /// underlying runtime.
 RIPPLE_THD_SCALAR

@@ -15,6 +15,10 @@
 #include "ripple/ripple_thd_conventions.h"
 #include <stddef.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /// @brief barrier definition for each supported runtime
 
 // How long do we wait for a it_serv_t to be depleted before we look again
@@ -55,3 +59,7 @@ extern size_t n_bars_to_alloc(unsigned max_dims, unsigned n_slices);
 /// @brief Size (in bytes) of the barriers we use.
 RIPPLE_THD_SCALAR
 extern size_t _ripple_barrier_size();
+
+#ifdef __cplusplus
+} // extern "C"
+#endif

@@ -16,9 +16,12 @@
 #include "ripple/ripple_thd_conventions.h"
 #include <assert.h>
 #include <ripple/thread.h>
+#include <stdarg.h>
 #include <stdatomic.h>
 
+#ifdef __hexagon__
 #include "qurt.h"
+#endif
 
 // Make sure these symbols get exported (they are inline)
 #ifdef __cplusplus
@@ -41,7 +44,7 @@ extern int ripple_thd_is_main(ripple_thd_block_t block, unsigned dims);
 RIPPLE_THD_SCALAR
 __attribute__((always_inline)) inline void
 _initialize_barriers(ripple_thd_block_t block, unsigned n_dims,
-                     unsigned *shape) {
+                     size_t *shape) {
   unsigned cur_start = 0;
   unsigned f_max = (1 << n_dims);
   block->bar_ends[0] = 0; // barrier(b,0) = no sync
@@ -111,14 +114,17 @@ extern RIPPLE_THD_SCALAR ripple_thd_block_t ripple_thd_set_block_shape(
     int shape_changed = block->n_dims != n_dims;
     va_start(args, n_dims);
     if (n_dims == 1) {
-      size_t sole_size = va_arg(args, size_t);
+      // The shape arguments are passed as unsigned (RIPPLE_THD_DYNAMIC is
+      // 4294967295u), not size_t: on LP64 targets the upper 32 bits of a
+      // 32-bit variadic argument are unspecified.
+      size_t sole_size = va_arg(args, unsigned);
       new_shape[0] = sole_size == RIPPLE_THD_DYNAMIC ? flat_shape : sole_size;
       shape_changed |= (new_shape[0] != block->shape[0]);
     } else {
       unsigned i = 0;
       int flat_size = 1;
       for (; i < n_dims; ++i) {
-        size_t cur_size = va_arg(args, size_t);
+        size_t cur_size = va_arg(args, unsigned);
         if (cur_size == RIPPLE_THD_DYNAMIC) {
           assert(unk_size_id == -1);
           unk_size_id = i;
@@ -281,13 +287,16 @@ extern size_t _ripple_barrier_size();
 #define ADD_BYTES(addr, bytes, type) (type)(((char *)(addr)) + (bytes))
 
 /// @brief size of a thread block (for other modules)
-extern size_t _size_thd_block();
+RIPPLE_THD_SCALAR
+extern size_t _size_thd_block(void) {
+  return sizeof(struct ripple_thread_block);
+}
 
 /// @brief size of a set of iteration servers associated with a block.
 extern size_t _size_its(unsigned max_dims, unsigned n_thd, unsigned flags) {
   return ((flags & RIPPLE_THD_USE_DYN) == 0) ? 0
          : max_dims == 1                     ? sizeof(it_serv_t)
-                         : sizeof(it_serv_t) * (n_thd + 1) / 2;
+                         : sizeof(it_serv_t) * ((n_thd + 1) / 2);
 }
 
 /// @brief size of a set of barriers associated with a block
