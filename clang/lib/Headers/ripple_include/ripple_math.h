@@ -9,6 +9,16 @@
 
 #pragma once
 
+// Allow Ripple helpers to inline into streaming and non-streaming callers.
+// Keep in sync with __ripple_vec.h.
+#ifndef __ripple_streaming_compatible
+#if defined(__aarch64__)
+#define __ripple_streaming_compatible __arm_streaming_compatible
+#else
+#define __ripple_streaming_compatible
+#endif
+#endif
+
 #if defined(__hexagon__) && defined(__HVX__)
 
 #include <ripple/HVX_MathLib.h>
@@ -290,23 +300,25 @@
 #if __has_bf16__
 #if __has_soft_bf16__
 #define emulate_spec_unary_bf16_mathfn(op)                                     \
-  __attribute__((always_inline)) static __bf16 op##bf16(const __bf16 Val) {    \
+  __attribute__((always_inline)) static __bf16 op##bf16(const __bf16 Val)      \
+      __ripple_streaming_compatible {                                          \
     return (__bf16)__builtin_ripple_##op##f((float)(Val));                     \
   }
 
 #define emulate_spec_binary_bf16_mathfn(op)                                    \
-  __attribute__((always_inline)) static __bf16 op##bf16(const __bf16 X,        \
-                                                        const __bf16 Y) {      \
+  __attribute__((always_inline)) static __bf16 op##bf16(                       \
+      const __bf16 X, const __bf16 Y) __ripple_streaming_compatible {          \
     return (__bf16)__builtin_ripple_##op##f((float)(X), (float)(Y));           \
   }
 #else // !__has_soft_bf16__
 #define emulate_spec_unary_bf16_mathfn(op)                                     \
-  __attribute__((always_inline)) static __bf16 op##bf16(const __bf16 Val) {    \
+  __attribute__((always_inline)) static __bf16 op##bf16(const __bf16 Val)      \
+      __ripple_streaming_compatible {                                          \
     return __builtin_ripple_##op##bf16(Val);                                   \
   }
 #define emulate_spec_binary_bf16_mathfn(op)                                    \
-  __attribute__((always_inline)) static __bf16 op##bf16(const __bf16 X,        \
-                                                        const __bf16 Y) {      \
+  __attribute__((always_inline)) static __bf16 op##bf16(                       \
+      const __bf16 X, const __bf16 Y) __ripple_streaming_compatible {          \
     return __builtin_ripple_##op##bf16(X, Y);                                  \
   }
 #endif // __has_soft_bf16__
