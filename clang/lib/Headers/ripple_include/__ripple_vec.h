@@ -8,6 +8,16 @@
 
 #pragma once
 
+// Allow Ripple helpers to inline into streaming and non-streaming callers.
+// Keep in sync with ripple_math.h, which may be included on its own.
+#ifndef __ripple_streaming_compatible
+#if defined(__aarch64__)
+#define __ripple_streaming_compatible __arm_streaming_compatible
+#else
+#define __ripple_streaming_compatible
+#endif
+#endif
+
 enum { __ripple_char_is_signed = (char)-1 < (char)0 };
 
 #define ripple_id(x, y) __builtin_ripple_get_index((x), (y))
@@ -114,7 +124,7 @@ typedef struct ripple_block_shape *ripple_block_t;
 /// Use ripple_reinterp_* on the Ripple input to reinterpret its bits.
 // Keep T deduced so an explicit template type cannot introduce a conversion.
 template <__SIZE_TYPE__ N_EL, typename... ExplicitTypes, typename T>
-[[gnu::always_inline]] auto ripple_to_vec(T x)
+[[gnu::always_inline]] auto ripple_to_vec(T x) __ripple_streaming_compatible
     -> decltype(__builtin_ripple_to_fixed_vector(N_EL, x)) {
   static_assert(
       sizeof...(ExplicitTypes) == 0,
@@ -127,7 +137,8 @@ template <__SIZE_TYPE__ N_EL, typename... ExplicitTypes, typename T>
 /// Cast the Ripple result to convert element values using C/C++ scalar rules.
 /// Use ripple_reinterp_* on the Ripple result to reinterpret its bits.
 template <typename... ExplicitTypes, typename Vec>
-[[gnu::always_inline]] auto vec_to_ripple(ripple_block_t BS, Vec x)
+[[gnu::always_inline]] auto vec_to_ripple(ripple_block_t BS,
+                                          Vec x) __ripple_streaming_compatible
     -> decltype(__builtin_ripple_from_fixed_vector(BS, x)) {
   static_assert(sizeof...(ExplicitTypes) == 0,
                 "vec_to_ripple does not accept template arguments");
@@ -512,13 +523,15 @@ template <typename T> struct remove_reference<T &&> {
 
 #define spec_reduce(op, CT, T)                                                 \
   template <__UINT64_TYPE__ msk>                                               \
-  __attribute__((always_inline)) static CT ripple_reduce##op(const CT Val) {   \
+  __attribute__((always_inline)) static CT ripple_reduce##op(const CT Val)     \
+      __ripple_streaming_compatible {                                          \
     return __builtin_ripple_reduce##op##_##T(msk, (Val));                      \
   }
 
 #define spec_reduce_int(op, CT, UI)                                            \
   template <__UINT64_TYPE__ msk>                                               \
-  __attribute__((always_inline)) static CT ripple_reduce##op(const CT Val) {   \
+  __attribute__((always_inline)) static CT ripple_reduce##op(const CT Val)     \
+      __ripple_streaming_compatible {                                          \
     switch (sizeof(Val)) {                                                     \
     case 1:                                                                    \
       return __builtin_ripple_reduce##op##_##UI##8(msk, (Val));                \
@@ -533,8 +546,8 @@ template <typename T> struct remove_reference<T &&> {
 
 #define spec_reduce_char(op)                                                   \
   template <__UINT64_TYPE__ msk>                                               \
-  __attribute__((always_inline)) static char ripple_reduce##op(                \
-      const char Val) {                                                        \
+  __attribute__((always_inline)) static char ripple_reduce##op(const char Val) \
+      __ripple_streaming_compatible {                                          \
     return __ripple_char_is_signed                                             \
                ? __builtin_ripple_reduce##op##_i8(msk, Val)                    \
                : __builtin_ripple_reduce##op##_u8(msk, Val);                   \
@@ -545,14 +558,14 @@ template <typename T> struct remove_reference<T &&> {
 #define emulate_spec_reduce_bf16(op)                                           \
   template <__UINT64_TYPE__ msk>                                               \
   __attribute__((always_inline)) static __bf16 ripple_reduce##op(              \
-      const __bf16 Val) {                                                      \
+      const __bf16 Val) __ripple_streaming_compatible {                        \
     return (__bf16)__builtin_ripple_reduce##op##_f32(msk, (float)(Val));       \
   }
 #else // !__has_soft_bf16__
 #define emulate_spec_reduce_bf16(op)                                           \
   template <__UINT64_TYPE__ msk>                                               \
   __attribute__((always_inline)) static __bf16 ripple_reduce##op(              \
-      const __bf16 Val) {                                                      \
+      const __bf16 Val) __ripple_streaming_compatible {                        \
     return __builtin_ripple_reduce##op##_bf16(msk, (Val));                     \
   }
 #endif // __has_soft_bf16__
@@ -693,17 +706,18 @@ template <typename T, typename U> struct __ripple_shuffle_same_type {
 // association for a bf16 value (and vice versa), but does not allow direct
 // f16-to-bf16 conversions.
 static __attribute__((always_inline)) __bf16
-__ripple_shuffle_to_bf16(__bf16 value) {
+__ripple_shuffle_to_bf16(__bf16 value) __ripple_streaming_compatible {
   return value;
 }
 #if __has_Float16__
 static __attribute__((always_inline)) __bf16
-__ripple_shuffle_to_bf16(_Float16 value) {
+__ripple_shuffle_to_bf16(_Float16 value) __ripple_streaming_compatible {
   return (__bf16)(float)value;
 }
 #endif
 template <typename T>
-static __attribute__((always_inline)) __bf16 __ripple_shuffle_to_bf16(T value) {
+static __attribute__((always_inline)) __bf16
+__ripple_shuffle_to_bf16(T value) __ripple_streaming_compatible {
   return (__bf16)value;
 }
 #define __ripple_shuffle_bf16_arg(Val) __ripple_shuffle_to_bf16(Val)
@@ -729,18 +743,18 @@ static __attribute__((always_inline)) __bf16 __ripple_shuffle_to_bf16(T value) {
 #if __has_Float16__
 #ifdef __cplusplus
 static __attribute__((always_inline)) _Float16
-__ripple_shuffle_to_f16(_Float16 value) {
+__ripple_shuffle_to_f16(_Float16 value) __ripple_streaming_compatible {
   return value;
 }
 #if __has_bf16__
 static __attribute__((always_inline)) _Float16
-__ripple_shuffle_to_f16(__bf16 value) {
+__ripple_shuffle_to_f16(__bf16 value) __ripple_streaming_compatible {
   return (_Float16)(float)value;
 }
 #endif
 template <typename T>
-static
-    __attribute__((always_inline)) _Float16 __ripple_shuffle_to_f16(T value) {
+static __attribute__((always_inline)) _Float16
+__ripple_shuffle_to_f16(T value) __ripple_streaming_compatible {
   return (_Float16)value;
 }
 #define __ripple_shuffle_f16_arg(Val) __ripple_shuffle_to_f16(Val)
@@ -887,14 +901,14 @@ static
 #else // defined(__cplusplus)
 
 #define spec_sat_any_generic(Op, CT, IU)                                       \
-  __attribute__((always_inline)) static CT ripple_##Op##_sat(const CT X,       \
-                                                             const CT Y) {     \
+  __attribute__((always_inline)) static CT ripple_##Op##_sat(                  \
+      const CT X, const CT Y) __ripple_streaming_compatible {                  \
     return __ripple_sat_any(CT, IU, Op, X, Y);                                 \
   }
 
 #define spec_sat_any_char(Op)                                                  \
-  __attribute__((always_inline)) static char ripple_##Op##_sat(const char X,   \
-                                                               const char Y) { \
+  __attribute__((always_inline)) static char ripple_##Op##_sat(                \
+      const char X, const char Y) __ripple_streaming_compatible {              \
     return __ripple_char_is_signed ? __ripple_sat_any(char, i, Op, X, Y)       \
                                    : __ripple_sat_any(char, u, Op, X, Y);      \
   }
@@ -996,15 +1010,15 @@ ripple_sat_itypes(shl);
 
 #define spec_bcast_int(CT, IU)                                                 \
   template <__UINT64_TYPE__ msk>                                               \
-  __attribute__((always_inline)) static CT ripple_broadcast(ripple_block_t BS, \
-                                                            const CT Val) {    \
+  __attribute__((always_inline)) static CT ripple_broadcast(                   \
+      ripple_block_t BS, const CT Val) __ripple_streaming_compatible {         \
     return __ripple_broadcast_any_int(CT, IU, BS, msk, Val);                   \
   }
 
 #define spec_bcast(CT, T)                                                      \
   template <__UINT64_TYPE__ msk>                                               \
-  __attribute__((always_inline)) static CT ripple_broadcast(ripple_block_t BS, \
-                                                            const CT Val) {    \
+  __attribute__((always_inline)) static CT ripple_broadcast(                   \
+      ripple_block_t BS, const CT Val) __ripple_streaming_compatible {         \
     return __builtin_ripple_broadcast_##T(BS, msk, Val);                       \
   }
 
@@ -1013,14 +1027,14 @@ ripple_sat_itypes(shl);
 #define emulate_spec_bcast_bf16()                                              \
   template <__UINT64_TYPE__ msk>                                               \
   __attribute__((always_inline)) static __bf16 ripple_broadcast(               \
-      ripple_block_t BS, const __bf16 Val) {                                   \
+      ripple_block_t BS, const __bf16 Val) __ripple_streaming_compatible {     \
     return (__bf16)__builtin_ripple_broadcast_f32(BS, msk, (float)(Val));      \
   }
 #else
 #define emulate_spec_bcast_bf16()                                              \
   template <__UINT64_TYPE__ msk>                                               \
   __attribute__((always_inline)) static __bf16 ripple_broadcast(               \
-      ripple_block_t BS, const __bf16 Val) {                                   \
+      ripple_block_t BS, const __bf16 Val) __ripple_streaming_compatible {     \
     return __builtin_ripple_broadcast_bf16(BS, msk, Val);                      \
   }
 #endif
@@ -1061,8 +1075,9 @@ ripple_sat_itypes(shl);
   spec_bcast_int(unsigned long long, u);
 
 template <__UINT64_TYPE__ msk>
-__attribute__((always_inline)) static char ripple_broadcast(ripple_block_t BS,
-                                                            const char Val) {
+__attribute__((always_inline)) static char
+ripple_broadcast(ripple_block_t BS,
+                 const char Val) __ripple_streaming_compatible {
   return __ripple_char_is_signed ? __builtin_ripple_broadcast_i8(BS, msk, Val)
                                  : __builtin_ripple_broadcast_u8(BS, msk, Val);
 }
@@ -1153,14 +1168,16 @@ spec_bcast_ftypes();
 #define spec_stack(CT, T)                                                      \
   template <typename... VArgs>                                                 \
   __attribute__((always_inline)) static CT ripple_stack(                       \
-      ripple_block_t BS, CT Val, VArgs... vargs) {                             \
+      ripple_block_t BS, CT Val, VArgs... vargs)                               \
+      __ripple_streaming_compatible {                                          \
     return __builtin_ripple_stack_##T((BS), (Val), static_cast<CT>(vargs)...); \
   }
 
 #define spec_stack_int(CT, UI)                                                 \
   template <typename... VArgs>                                                 \
   __attribute__((always_inline)) static CT ripple_stack(                       \
-      ripple_block_t BS, CT Val, VArgs... vargs) {                             \
+      ripple_block_t BS, CT Val, VArgs... vargs)                               \
+      __ripple_streaming_compatible {                                          \
     return __ripple_stack_any_int(CT, UI, (BS), (Val),                         \
                                   static_cast<CT>(vargs)...);                  \
   }
@@ -1169,14 +1186,16 @@ spec_bcast_ftypes();
 #if __has_soft_bf16__
 template <typename... VArgs>
 __attribute__((always_inline)) static __bf16
-ripple_stack(ripple_block_t BS, __bf16 Val, VArgs... vargs) {
+ripple_stack(ripple_block_t BS, __bf16 Val,
+             VArgs... vargs) __ripple_streaming_compatible {
   return __builtin_ripple_stack_f32((BS), (float)(Val),
                                     static_cast<float>(vargs)...);
 }
 #else
 template <typename... VArgs>
 __attribute__((always_inline)) static __bf16
-ripple_stack(ripple_block_t BS, __bf16 Val, VArgs... vargs) {
+ripple_stack(ripple_block_t BS, __bf16 Val,
+             VArgs... vargs) __ripple_streaming_compatible {
   return __builtin_ripple_stack_bf16((BS), (Val), vargs...);
 }
 #endif
@@ -1185,7 +1204,8 @@ ripple_stack(ripple_block_t BS, __bf16 Val, VArgs... vargs) {
 #if __has_Float16__
 template <typename... VArgs>
 __attribute__((always_inline)) static _Float16
-ripple_stack(ripple_block_t BS, _Float16 Val, VArgs... vargs) {
+ripple_stack(ripple_block_t BS, _Float16 Val,
+             VArgs... vargs) __ripple_streaming_compatible {
   return __builtin_ripple_stack_f16((BS), (Val), vargs...);
 }
 #endif
@@ -1211,7 +1231,8 @@ spec_stack_itypes();
 
 template <class... VArgs>
 __attribute__((always_inline)) static char
-ripple_stack(ripple_block_t BS, char Val, VArgs... args) {
+ripple_stack(ripple_block_t BS, char Val,
+             VArgs... args) __ripple_streaming_compatible {
   return __ripple_char_is_signed
              ? __ripple_stack_any_int(char, i, BS, Val, args...)
              : __ripple_stack_any_int(char, u, BS, Val, args...);
@@ -1281,34 +1302,34 @@ ripple_stack(ripple_block_t BS, char Val, VArgs... args) {
 #else // defined(__cplusplus)
 
 #define spec_reshape(CT, T)                                                    \
-  __attribute__((always_inline)) static CT ripple_reshape(ripple_block_t BS,   \
-                                                          CT Val) {            \
+  __attribute__((always_inline)) static CT ripple_reshape(                     \
+      ripple_block_t BS, CT Val) __ripple_streaming_compatible {               \
     return __builtin_ripple_reshape_##T((BS), (Val));                          \
   }
 
 #define spec_reshape_int(CT, UI)                                               \
-  __attribute__((always_inline)) static CT ripple_reshape(ripple_block_t BS,   \
-                                                          CT Val) {            \
+  __attribute__((always_inline)) static CT ripple_reshape(                     \
+      ripple_block_t BS, CT Val) __ripple_streaming_compatible {               \
     return __ripple_reshape_any_int(CT, UI, (BS), (Val));                      \
   }
 
 #if __has_bf16__
 #if __has_soft_bf16__
-__attribute__((always_inline)) static __bf16 ripple_reshape(ripple_block_t BS,
-                                                            __bf16 Val) {
+__attribute__((always_inline)) static __bf16
+ripple_reshape(ripple_block_t BS, __bf16 Val) __ripple_streaming_compatible {
   return __builtin_ripple_reshape_f32((BS), (float)(Val));
 }
 #else
-__attribute__((always_inline)) static __bf16 ripple_reshape(ripple_block_t BS,
-                                                            __bf16 Val) {
+__attribute__((always_inline)) static __bf16
+ripple_reshape(ripple_block_t BS, __bf16 Val) __ripple_streaming_compatible {
   return __builtin_ripple_reshape_bf16((BS), (Val));
 }
 #endif
 #endif
 
 #if __has_Float16__
-__attribute__((always_inline)) static _Float16 ripple_reshape(ripple_block_t BS,
-                                                              _Float16 Val) {
+__attribute__((always_inline)) static _Float16
+ripple_reshape(ripple_block_t BS, _Float16 Val) __ripple_streaming_compatible {
   return __builtin_ripple_reshape_f16((BS), (Val));
 }
 #endif
@@ -1332,8 +1353,8 @@ __attribute__((always_inline)) static _Float16 ripple_reshape(ripple_block_t BS,
 spec_reshape_ftypes();
 spec_reshape_itypes();
 
-__attribute__((always_inline)) static char ripple_reshape(ripple_block_t BS,
-                                                          char Val) {
+__attribute__((always_inline)) static char
+ripple_reshape(ripple_block_t BS, char Val) __ripple_streaming_compatible {
   return __ripple_char_is_signed ? __ripple_reshape_any_int(char, i, BS, Val)
                                  : __ripple_reshape_any_int(char, u, BS, Val);
 }
@@ -1374,7 +1395,7 @@ __attribute__((always_inline)) static char ripple_reshape(ripple_block_t BS,
 #ifdef __cplusplus
 
 template <typename T, typename Val>
-T ripple_reinterp(ripple_block_t BS, Val V) {
+T ripple_reinterp(ripple_block_t BS, Val V) __ripple_streaming_compatible {
   using RawT = typename __RippleTyTraits::remove_cv<T>::type;
 
   if constexpr (__is_same(RawT, bool)) {
@@ -1501,7 +1522,8 @@ T ripple_reinterp(ripple_block_t BS, Val V) {
   template <int arg0, int arg1 = -1, int arg2 = -1, int arg3 = -1,             \
             int arg4 = -1, int arg5 = -1, int arg6 = -1, int arg7 = -1,        \
             int arg8 = -1, int arg9 = -1>                                      \
-  __attribute__((always_inline)) static CT ripple_slice(const CT Val) {        \
+  __attribute__((always_inline)) static CT ripple_slice(const CT Val)          \
+      __ripple_streaming_compatible {                                          \
     return __builtin_ripple_slice_##T((Val), arg0, arg1, arg2, arg3, arg4,     \
                                       arg5, arg6, arg7, arg8, arg9);           \
   }
@@ -1510,7 +1532,8 @@ T ripple_reinterp(ripple_block_t BS, Val V) {
   template <int arg0, int arg1 = -1, int arg2 = -1, int arg3 = -1,             \
             int arg4 = -1, int arg5 = -1, int arg6 = -1, int arg7 = -1,        \
             int arg8 = -1, int arg9 = -1>                                      \
-  __attribute__((always_inline)) static CT ripple_slice(const CT Val) {        \
+  __attribute__((always_inline)) static CT ripple_slice(const CT Val)          \
+      __ripple_streaming_compatible {                                          \
     return __ripple_slice_any_int(CT, UI, (Val), arg0, arg1, arg2, arg3, arg4, \
                                   arg5, arg6, arg7, arg8, arg9);               \
   }
@@ -1521,8 +1544,8 @@ T ripple_reinterp(ripple_block_t BS, Val V) {
   template <int arg0, int arg1 = -1, int arg2 = -1, int arg3 = -1,             \
             int arg4 = -1, int arg5 = -1, int arg6 = -1, int arg7 = -1,        \
             int arg8 = -1, int arg9 = -1>                                      \
-  __attribute__((always_inline)) static __bf16 ripple_slice(                   \
-      const __bf16 Val) {                                                      \
+  __attribute__((always_inline)) static __bf16 ripple_slice(const __bf16 Val)  \
+      __ripple_streaming_compatible {                                          \
     return (__bf16)__builtin_ripple_slice_f32((float)(Val), arg0, arg1, arg2,  \
                                               arg3, arg4, arg5, arg6, arg7,    \
                                               arg8, arg9);                     \
@@ -1533,8 +1556,8 @@ T ripple_reinterp(ripple_block_t BS, Val V) {
   template <int arg0, int arg1 = -1, int arg2 = -1, int arg3 = -1,             \
             int arg4 = -1, int arg5 = -1, int arg6 = -1, int arg7 = -1,        \
             int arg8 = -1, int arg9 = -1>                                      \
-  __attribute__((always_inline)) static __bf16 ripple_slice(                   \
-      const __bf16 Val) {                                                      \
+  __attribute__((always_inline)) static __bf16 ripple_slice(const __bf16 Val)  \
+      __ripple_streaming_compatible {                                          \
     return __builtin_ripple_slice_bf16((Val), arg0, arg1, arg2, arg3, arg4,    \
                                        arg5, arg6, arg7, arg8, arg9);          \
   }
@@ -1578,7 +1601,8 @@ T ripple_reinterp(ripple_block_t BS, Val V) {
 template <int arg0, int arg1 = -1, int arg2 = -1, int arg3 = -1, int arg4 = -1,
           int arg5 = -1, int arg6 = -1, int arg7 = -1, int arg8 = -1,
           int arg9 = -1>
-__attribute__((always_inline)) static char ripple_slice(const char Val) {
+__attribute__((always_inline)) static char
+ripple_slice(const char Val) __ripple_streaming_compatible {
   return __ripple_char_is_signed
              ? __ripple_slice_any_int(char, i, (Val), arg0, arg1, arg2, arg3,
                                       arg4, arg5, arg6, arg7, arg8, arg9)
