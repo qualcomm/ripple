@@ -1,0 +1,28 @@
+//===-- HexagonNativeIEEE.def - Retained native IEEE instructions -*- C++ -*-===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
+// These IEEE instructions remain native on HVX V79 and later even when the
+// general IEEE extension is disabled. Define HEXAGON_NATIVE_IEEE_INSTRUCTION
+// before including this file. Each opcode has 64B and 128B intrinsic variants.
+//
+//===----------------------------------------------------------------------===//
+
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vabs_f8)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vadd_hf_f8)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vcvt2_b_hf)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vcvt2_hf_b)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vcvt2_hf_ub)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vcvt2_ub_hf)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vcvt_f8_hf)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vcvt_hf_f8)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vfmax_f8)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vfmin_f8)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vfneg_f8)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vmpy_hf_f8)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vmpy_hf_f8_acc)
+HEXAGON_NATIVE_IEEE_INSTRUCTION(V6_vsub_hf_f8)

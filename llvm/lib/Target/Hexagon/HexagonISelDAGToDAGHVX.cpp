@@ -3009,6 +3009,39 @@ void HexagonDAGToDAGISel::SelectHVXDualOutput(SDNode *N) {
   CurDAG->RemoveDeadNode(N);
 }
 
+// Select the retained native IEEE operations without changing the subtarget's
+// general IEEE feature or the instruction predicates.
+bool HexagonDAGToDAGISel::SelectNativeIEEEIntrinsic(SDNode *N) {
+  if (!HST->useHVXOps() || !HST->useHVXV79Ops() || HST->useHVXIEEEFPOps())
+    return false;
+
+  unsigned Opcode;
+  bool Is128B = false;
+  switch (N->getConstantOperandVal(0)) {
+  default:
+    return false;
+#define HEXAGON_NATIVE_IEEE_INSTRUCTION(OPC)                                   \
+  case Intrinsic::hexagon_##OPC:                                               \
+    Opcode = Hexagon::OPC;                                                     \
+    break;                                                                     \
+  case Intrinsic::hexagon_##OPC##_128B:                                        \
+    Opcode = Hexagon::OPC;                                                     \
+    Is128B = true;                                                             \
+    break;
+#include "HexagonNativeIEEE.def"
+#undef HEXAGON_NATIVE_IEEE_INSTRUCTION
+  }
+
+  if (Is128B ? !HST->useHVX128BOps() : !HST->useHVX64BOps())
+    return false;
+
+  SmallVector<SDValue, 3> Ops;
+  for (unsigned I = 1, E = N->getNumOperands(); I != E; ++I)
+    Ops.push_back(N->getOperand(I));
+  ReplaceNode(N, CurDAG->getMachineNode(Opcode, SDLoc(N), N->getVTList(), Ops));
+  return true;
+}
+
 // Check if the intrinsic corresponds to  IEEE HVX instruction.
 bool HexagonDAGToDAGISel::isIEEEHVXIntrinsic(unsigned Opcode) {
   return Opcode == Intrinsic::hexagon_V6_vabs_hf_128B ||

@@ -679,9 +679,11 @@ void HexagonDAGToDAGISel::SelectIntrinsicWOChain(SDNode *N) {
   unsigned IID = cast<ConstantSDNode>(N->getOperand(0))->getZExtValue();
   unsigned Bits;
 
-  // On v79 and above, IEEE HVX instructions are no longer present.
-  // The related intrinsics must be translated to QFloat implicitly in order
-  // to provide backward compatibility.
+  if (SelectNativeIEEEIntrinsic(N))
+    return;
+
+  // On V79 and above, the remaining IEEE HVX intrinsics must be
+  // translated to QFloat to provide backward compatibility.
   if (HST->useHVXV79Ops() && isIEEEHVXIntrinsic(IID)) {
     translateIEEEIntrinsicToQFloat(N, IID);
     return;
