@@ -321,3 +321,22 @@ jobs:
 
       - name: Run Ripple Test Suite
         run: cmake --build build-ripple-test-suite --target check -- -k 0
+
+      - name: Remove stale IEEE Ripple test-suite build directory
+        run: rm -rf build-ripple-test-suite-ieee
+
+      - name: Configure IEEE Ripple Test Suite
+        run: |
+          cmake -G Ninja -S ripple-test-suite -B build-ripple-test-suite-ieee \
+            -DCMAKE_SYSTEM_NAME=HexagonStandalone \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER=${{ github.workspace }}/install/bin/clang++ \
+            -DCMAKE_CXX_FLAGS="-mv81 -mhvx -mhvx-ieee-fp -std=c++11 -stdlib=libstdc++" \
+            -DCMAKE_SYSROOT="$CI_HEXAGON_SYSROOT" \
+            -DCMAKE_CROSSCOMPILING_EMULATOR="$CI_CMAKE_CROSSCOMPILING_EMULATOR"
+
+      - name: Build IEEE Ripple Test Suite
+        run: cmake --build build-ripple-test-suite-ieee
+
+      - name: Run IEEE Ripple Test Suite
+        run: cmake --build build-ripple-test-suite-ieee --target check -- -k 0
