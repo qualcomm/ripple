@@ -50,14 +50,5 @@ for.body5:                                        ; preds = %for.body5.lr.ph, %f
   br i1 %cmp3.not, label %for.cond.loopexit, label %for.body5
 }
 
-; Function Attrs: mustprogress nocallback nofree nosync nounwind willreturn memory(inaccessiblemem: write)
-declare void @llvm.ripple.block.setsize.i32(i32 immarg %0, i32 immarg %1, i32 %2) #1
-
-; Function Attrs: mustprogress nocallback nofree nosync nounwind willreturn memory(inaccessiblemem: read)
-declare i32 @llvm.ripple.block.index.i32(i32 immarg %0, i32 immarg %1) #2
-
-; Function Attrs: mustprogress nocallback nofree nosync nounwind willreturn memory(inaccessiblemem: read)
-declare i32 @llvm.ripple.block.getsize.i32(i32 immarg %0, i32 immarg %1) #2
-
 ; Function Attrs: nocallback nofree nosync nounwind willreturn memory(write)
 declare void @llvm.masked.scatter.v64i8.v64p0(<64 x i8> %0, <64 x ptr> %1, i32 immarg %2, <64 x i1> %3) #3
