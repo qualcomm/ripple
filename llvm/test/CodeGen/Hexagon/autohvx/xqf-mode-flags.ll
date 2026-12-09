@@ -1,6 +1,21 @@
 ; Test that qfloat mode flags invoke correct code generation.
 
 ; REQUIRES: asserts
+; Selecting a non-legacy mode does not enable XQFloat generation by default.
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 \
+; RUN: -mattr=+hvxv81,+hvx-length128b -hexagon-qfloat-mode=ieee \
+; RUN: -debug-only=hexagon-xqf-gen < %s -o /dev/null 2>&1 \
+; RUN: | FileCheck %s --allow-empty --check-prefix=DISABLED
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 \
+; RUN: -mattr=+hvxv81,+hvx-length128b -hexagon-qfloat-mode=strict-ieee \
+; RUN: -debug-only=hexagon-xqf-gen < %s -o /dev/null 2>&1 \
+; RUN: | FileCheck %s --allow-empty --check-prefix=DISABLED
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 \
+; RUN: -mattr=+hvxv81,+hvx-length128b -hexagon-qfloat-mode=lossy \
+; RUN: -debug-only=hexagon-xqf-gen < %s -o /dev/null 2>&1 \
+; RUN: | FileCheck %s --allow-empty --check-prefix=DISABLED
+; DISABLED-NOT: Generating code for
+
 ; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -march=hexagon \
 ; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79 -verify-machineinstrs \
 ; RUN: -hexagon-qfloat-mode=strict-ieee  \
