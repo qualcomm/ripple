@@ -4803,7 +4803,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_set_qfext)(Vu, Rt)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vd32.f8=vabs(Vu32.f8)
    C Intrinsic Prototype: HVX_Vector Q6_V_vabs_V(HVX_Vector Vu)
@@ -4814,7 +4814,7 @@
 #define Q6_V_vabs_V(Vu) __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vabs_f8)(Vu)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vdd32.hf=vadd(Vu32.f8,Vv32.f8)
    C Intrinsic Prototype: HVX_VectorPair Q6_Whf_vadd_VV(HVX_Vector Vu, HVX_Vector Vv)
@@ -4826,7 +4826,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vadd_hf_f8)(Vu, Vv)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vd32.b=vcvt2(Vu32.hf,Vv32.hf)
    C Intrinsic Prototype: HVX_Vector Q6_Vb_vcvt2_VhfVhf(HVX_Vector Vu, HVX_Vector Vv)
@@ -4838,7 +4838,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vcvt2_b_hf)(Vu, Vv)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vdd32.hf=vcvt2(Vu32.b)
    C Intrinsic Prototype: HVX_VectorPair Q6_Whf_vcvt2_Vb(HVX_Vector Vu)
@@ -4850,7 +4850,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vcvt2_hf_b)(Vu)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vdd32.hf=vcvt2(Vu32.ub)
    C Intrinsic Prototype: HVX_VectorPair Q6_Whf_vcvt2_Vub(HVX_Vector Vu)
@@ -4862,7 +4862,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vcvt2_hf_ub)(Vu)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vd32.ub=vcvt2(Vu32.hf,Vv32.hf)
    C Intrinsic Prototype: HVX_Vector Q6_Vub_vcvt2_VhfVhf(HVX_Vector Vu, HVX_Vector Vv)
@@ -4874,7 +4874,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vcvt2_ub_hf)(Vu, Vv)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vd32.f8=vcvt(Vu32.hf,Vv32.hf)
    C Intrinsic Prototype: HVX_Vector Q6_V_vcvt_VhfVhf(HVX_Vector Vu, HVX_Vector Vv)
@@ -4886,7 +4886,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vcvt_f8_hf)(Vu, Vv)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vdd32.hf=vcvt(Vu32.f8)
    C Intrinsic Prototype: HVX_VectorPair Q6_Whf_vcvt_V(HVX_Vector Vu)
@@ -4898,7 +4898,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vcvt_hf_f8)(Vu)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vd32.f8=vfmax(Vu32.f8,Vv32.f8)
    C Intrinsic Prototype: HVX_Vector Q6_V_vfmax_VV(HVX_Vector Vu, HVX_Vector Vv)
@@ -4910,7 +4910,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vfmax_f8)(Vu, Vv)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vd32.f8=vfmin(Vu32.f8,Vv32.f8)
    C Intrinsic Prototype: HVX_Vector Q6_V_vfmin_VV(HVX_Vector Vu, HVX_Vector Vv)
@@ -4922,7 +4922,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vfmin_f8)(Vu, Vv)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vd32.f8=vfneg(Vu32.f8)
    C Intrinsic Prototype: HVX_Vector Q6_V_vfneg_V(HVX_Vector Vu)
@@ -4946,7 +4946,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vmerge_qf)(Vu, Vv)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vdd32.hf=vmpy(Vu32.f8,Vv32.f8)
    C Intrinsic Prototype: HVX_VectorPair Q6_Whf_vmpy_VV(HVX_Vector Vu, HVX_Vector Vv)
@@ -4958,7 +4958,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vmpy_hf_f8)(Vu, Vv)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vxx32.hf+=vmpy(Vu32.f8,Vv32.f8)
    C Intrinsic Prototype: HVX_VectorPair Q6_Whf_vmpyacc_WhfVV(HVX_VectorPair Vxx, HVX_Vector Vu, HVX_Vector Vv)
@@ -5006,7 +5006,7 @@
   __BUILTIN_VECTOR_WRAP(__builtin_HEXAGON_V6_vmpy_rt_sf)(Vu, Rt)
 #endif
 
-#if __HVX_ARCH__ >= 79 && defined __HVX_IEEE_FP__
+#if __HVX_ARCH__ >= 79
 /* ==========================================================================
    Assembly Syntax:       Vdd32.hf=vsub(Vu32.f8,Vv32.f8)
    C Intrinsic Prototype: HVX_VectorPair Q6_Whf_vsub_VV(HVX_Vector Vu, HVX_Vector Vv)
