@@ -1,0 +1,301 @@
+# Preserve QFloat values through same-format vmux instructions.
+# RUN: llc -mtriple=hexagon-unknown-elf -mcpu=hexagonv81 \
+# RUN:   -mattr=+hvxv81,+hvx-length128b,+hvx-qfloat \
+# RUN:   -run-pass=hexagon-xqfloat-generator -hexagon-qfloat-mode=ieee \
+# RUN:   -verify-machineinstrs %s -o - | FileCheck %s --check-prefixes=CHECK,IEEE
+# RUN: llc -mtriple=hexagon-unknown-elf -mcpu=hexagonv79 \
+# RUN:   -mattr=+hvxv79,+hvx-length128b,+hvx-qfloat \
+# RUN:   -run-pass=hexagon-xqfloat-generator -hexagon-qfloat-mode=strict-ieee \
+# RUN:   -verify-machineinstrs %s -o - | FileCheck %s --check-prefixes=CHECK,STRICT
+
+--- |
+  define void @mux_qf16() { ret void }
+  define void @mux_qf32() { ret void }
+  define void @mux_zero() { ret void }
+  define void @mux_mixed() { ret void }
+  define void @mux_ieee_use() { ret void }
+  define void @mux_copy_chain() { ret void }
+  define void @mux_normalize() { ret void }
+  define void @mux_return() { ret void }
+  define void @mux_multiple_uses() { ret void }
+  define void @mux_ieee_operand() { ret void }
+  define void @mux_widen_qf16() { ret void }
+  define void @mux_normalize_qf32() { ret void }
+...
+---
+name: mux_qf16
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_qf16
+    ; CHECK: %4:hvxvr = V6_vadd_hf %0, %1
+    ; CHECK-NEXT: %5:hvxvr = V6_vadd_hf %0, %2
+    ; CHECK-NEXT: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: %7:hvxvr = V6_vconv_hf_qf16 %6
+    %4:hvxvr = V6_vadd_hf %0, %1
+    %5:hvxvr = V6_vadd_hf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = V6_vconv_hf_qf16 %6
+    $v0 = COPY %7
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_qf32
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_qf32
+    ; CHECK: %4:hvxvr = V6_vadd_sf %0, %1
+    ; CHECK-NEXT: %5:hvxvr = V6_vadd_sf %0, %2
+    ; CHECK-NEXT: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: %7:hvxvr = V6_vconv_sf_qf32 %6
+    %4:hvxvr = V6_vadd_sf %0, %1
+    %5:hvxvr = V6_vadd_sf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = V6_vconv_sf_qf32 %6
+    $v0 = COPY %7
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_zero
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_zero
+    ; CHECK: %4:hvxvr = V6_vadd_hf %0, %1
+    ; CHECK-NEXT: %5:hvxvr = V6_vd0
+    ; CHECK-NEXT: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: %7:hvxvr = V6_vconv_hf_qf16 %6
+    %4:hvxvr = V6_vadd_hf %0, %1
+    %5:hvxvr = V6_vd0
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = V6_vconv_hf_qf16 %6
+    $v0 = COPY %7
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_mixed
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_mixed
+    ; An IEEE input requires converting the QFloat branch before selection.
+    ; CHECK: %4:hvxvr = V6_vadd_hf %0, %1
+    ; CHECK-NEXT: [[CONV:%[0-9]+]]:hvxvr = V6_vconv_hf_qf16 %4
+    ; CHECK-NEXT: %5:hvxvr = V6_vmux %3, [[CONV]], %2
+    ; CHECK-NEXT: $v0 = COPY %5
+    %4:hvxvr = V6_vadd_hf %0, %1
+    %5:hvxvr = V6_vmux %3, %4, %2
+    $v0 = COPY %5
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_ieee_use
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_ieee_use
+    ; Preserve the mux inputs, then convert at the integer consumer.
+    ; CHECK: %4:hvxvr = V6_vadd_hf %0, %1
+    ; CHECK-NEXT: %5:hvxvr = V6_vadd_hf %0, %2
+    ; CHECK-NEXT: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: [[CONV:%[0-9]+]]:hvxvr = V6_vconv_hf_qf16 %6
+    ; CHECK-NEXT: %7:hvxvr = V6_vand [[CONV]], %0
+    %4:hvxvr = V6_vadd_hf %0, %1
+    %5:hvxvr = V6_vadd_hf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = V6_vand %6, %0
+    $v0 = COPY %7
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_copy_chain
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_copy_chain
+    ; CHECK: %4:hvxvr = V6_vadd_hf %0, %1
+    ; CHECK-NEXT: %5:hvxvr = V6_vadd_hf %0, %2
+    ; CHECK-NEXT: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: %7:hvxvr = COPY %6
+    ; CHECK-NEXT: %8:hvxvr = V6_vmux %3, %7, %4
+    ; CHECK-NEXT: %9:hvxvr = V6_vconv_hf_qf16 %8
+    %4:hvxvr = V6_vadd_hf %0, %1
+    %5:hvxvr = V6_vadd_hf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = COPY %6
+    %8:hvxvr = V6_vmux %3, %7, %4
+    %9:hvxvr = V6_vconv_hf_qf16 %8
+    $v0 = COPY %9
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_normalize
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_normalize
+    ; Strict IEEE must still recognize and convert the QFloat adder result.
+    ; CHECK: %6:hvxvr = V6_vmux %3, %4, %5
+    ; IEEE-NEXT: %7:hvxvr = V6_vadd_qf16_mix %6, %0
+    ; STRICT-NEXT: [[CONV:%[0-9]+]]:hvxvr = V6_vconv_hf_qf16 %6
+    ; STRICT-NEXT: %7:hvxvr = V6_vadd_hf [[CONV]], %0
+    %4:hvxvr = V6_vadd_hf %0, %1
+    %5:hvxvr = V6_vadd_hf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = V6_vadd_qf16_mix %6, %0
+    %8:hvxvr = V6_vconv_hf_qf16 %7
+    $v0 = COPY %8
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_return
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_return
+    ; A physical COPY is an ABI boundary, rather than a transparent copy.
+    ; CHECK: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: [[CONV:%[0-9]+]]:hvxvr = V6_vconv_hf_qf16 %6
+    ; CHECK-NEXT: $v0 = COPY [[CONV]]
+    %4:hvxvr = V6_vadd_hf %0, %1
+    %5:hvxvr = V6_vadd_hf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    $v0 = COPY %6
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_multiple_uses
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_multiple_uses
+    ; Convert the IEEE use even when another use goes through a copy.
+    ; CHECK: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: %7:hvxvr = COPY %6
+    ; CHECK-NEXT: [[CONV:%[0-9]+]]:hvxvr = V6_vconv_hf_qf16 %6
+    ; CHECK-NEXT: %8:hvxvr = V6_vand [[CONV]], %0
+    ; CHECK-NEXT: %9:hvxvr = V6_vconv_hf_qf16 %7
+    %4:hvxvr = V6_vadd_hf %0, %1
+    %5:hvxvr = V6_vadd_hf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = COPY %6
+    %8:hvxvr = V6_vand %6, %0
+    %9:hvxvr = V6_vconv_hf_qf16 %7
+    $v0 = COPY %9
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_ieee_operand
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_ieee_operand
+    ; A mixed instruction needs IEEE in operand 2 despite its QFloat operand 1.
+    ; CHECK: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: [[CONV:%[0-9]+]]:hvxvr = V6_vconv_hf_qf16 %6
+    ; IEEE-NEXT: %7:hvxvr = V6_vadd_qf16_mix %4, [[CONV]]
+    ; STRICT-NEXT: [[LEFT:%[0-9]+]]:hvxvr = V6_vconv_hf_qf16 %4
+    ; STRICT-NEXT: %7:hvxvr = V6_vadd_hf [[LEFT]], [[CONV]]
+    %4:hvxvr = V6_vadd_hf %0, %1
+    %5:hvxvr = V6_vadd_hf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = V6_vadd_qf16_mix %4, %6
+    %8:hvxvr = V6_vconv_hf_qf16 %7
+    $v0 = COPY %8
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_widen_qf16
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_widen_qf16
+    ; Classify the replacement definition while the old multiply is pending.
+    ; CHECK: %5:hvxvr = V6_vadd_hf %0, %2
+    ; CHECK-NEXT: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: %7:hvxvr = V6_vconv_hf_qf16 %6
+    %4:hvxvr = V6_vmpy_qf16_hf %0, %1
+    %5:hvxvr = V6_vadd_hf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = V6_vconv_hf_qf16 %6
+    $v0 = COPY %7
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...
+---
+name: mux_normalize_qf32
+tracksRegLiveness: true
+body: |
+  bb.0:
+    liveins: $v0, $v1, $v2, $q0
+    %0:hvxvr = COPY $v0
+    %1:hvxvr = COPY $v1
+    %2:hvxvr = COPY $v2
+    %3:hvxqr = COPY $q0
+    ; CHECK-LABEL: name: mux_normalize_qf32
+    ; The normalized multiply still produces QFloat32 for the mux.
+    ; CHECK: %5:hvxvr = V6_vadd_sf %0, %2
+    ; CHECK-NEXT: %6:hvxvr = V6_vmux %3, %4, %5
+    ; CHECK-NEXT: %7:hvxvr = V6_vconv_sf_qf32 %6
+    %4:hvxvr = V6_vmpy_qf32_sf %0, %1
+    %5:hvxvr = V6_vadd_sf %0, %2
+    %6:hvxvr = V6_vmux %3, %4, %5
+    %7:hvxvr = V6_vconv_sf_qf32 %6
+    $v0 = COPY %7
+    PS_jmpret $r31, implicit-def dead $pc, implicit $v0
+...

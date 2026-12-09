@@ -130,6 +130,8 @@
 #include "HexagonInstrInfo.h"
 #include "HexagonSubtarget.h"
 #include "HexagonTargetMachine.h"
+#include "llvm/ADT/ArrayRef.h"
+#include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/Statistic.h"
@@ -231,6 +233,7 @@ private:
   bool checkIfInputFromAdder16(Register Reg);
   bool checkIfInputFromMult32(Register Reg);
   bool checkIfInputFromMult16(Register Reg);
+  bool isQFloatReg(Register Reg, bool is32bit);
   bool deleteList();
 
   // Helper functions for conversion/normalization/widening
@@ -748,86 +751,96 @@ FunctionPass *llvm::createHexagonXQFloatGenerator() {
   return new HexagonXQFloatGenerator();
 }
 
+static MachineInstr *getQFloatDef(Register Reg, const MachineRegisterInfo *MRI,
+                                 ArrayRef<MachineInstr *> OriginalMI) {
+  // Rewrites temporarily leave both the original and replacement definitions
+  // in the function. Analyze the replacement while deletion is pending.
+  for (MachineInstr &Def : MRI->def_instructions(Reg))
+    if (!llvm::is_contained(OriginalMI, &Def))
+      return &Def;
+  return nullptr;
+}
+
+// Follow representation-preserving instructions to find an arithmetic origin.
+// Visit shared inputs once, even when muxes select between the same registers.
+static bool checkIfInputFromOpcodes(Register Reg, ArrayRef<unsigned> Opcodes,
+                                    const MachineRegisterInfo *MRI,
+                                   ArrayRef<MachineInstr *> OriginalMI,
+                                    bool FollowRegSequence) {
+  SmallVector<Register, 8> Worklist{Reg};
+  SmallDenseSet<Register, 8> Visited;
+  while (!Worklist.empty()) {
+    Register Input = Worklist.pop_back_val();
+    if (!Input.isVirtual() || !Visited.insert(Input).second)
+      continue;
+    MachineInstr *Def = getQFloatDef(Input, MRI, OriginalMI);
+    if (!Def)
+      continue;
+    if (Def->isCopy()) {
+      Worklist.push_back(Def->getOperand(1).getReg());
+    } else if (Def->getOpcode() == Hexagon::V6_vmux) {
+      Worklist.push_back(Def->getOperand(2).getReg());
+      Worklist.push_back(Def->getOperand(3).getReg());
+    } else if (FollowRegSequence && Def->isRegSequence()) {
+      for (unsigned I = 1, E = Def->getNumOperands(); I < E; I += 2)
+        Worklist.push_back(Def->getOperand(I).getReg());
+    } else if (llvm::is_contained(Opcodes, Def->getOpcode())) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Returns true if qf32 input is from an adder/subtract unit
 bool HexagonXQFloatGenerator::checkIfInputFromAdder32(Register Reg) {
-  MachineInstr *Def = MRI->getVRegDef(Reg);
-  if (!Def)
-    return false;
-
-  // If the definition is a copy, we need to analyze its def again
-  if (Def->getOpcode() == TargetOpcode::COPY) {
-    Register SrcReg = Def->getOperand(1).getReg();
-    if (SrcReg.isValid())
-      return checkIfInputFromAdder32(SrcReg);
-    return false;
-  } else if (Def->getOpcode() == TargetOpcode::REG_SEQUENCE) {
-    Register SrcReg1 = Def->getOperand(1).getReg();
-    Register SrcReg2 = Def->getOperand(2).getReg();
-    bool isTrue = false;
-    if (SrcReg1.isValid())
-      isTrue = checkIfInputFromAdder32(SrcReg1);
-    if (SrcReg2.isValid())
-      isTrue |= checkIfInputFromAdder32(SrcReg2);
-    return isTrue;
-  } else
-    return llvm::is_contained(XQFPAdd32, Def->getOpcode());
+  return checkIfInputFromOpcodes(Reg, XQFPAdd32, MRI, OriginalMI, true);
 }
 
 // Returns true if qf16 input is from an adder/subtract unit
 bool HexagonXQFloatGenerator::checkIfInputFromAdder16(Register Reg) {
-  MachineInstr *Def = MRI->getVRegDef(Reg);
-  if (!Def)
-    return false;
-
-  // if the definition is a copy, we need to analyze its def again
-  if (Def->getOpcode() == TargetOpcode::COPY) {
-    Register SrcReg = Def->getOperand(1).getReg();
-    if (SrcReg.isValid())
-      return checkIfInputFromAdder16(SrcReg);
-    return false;
-  } else
-    return llvm::is_contained(XQFPAdd16, Def->getOpcode());
+  return checkIfInputFromOpcodes(Reg, XQFPAdd16, MRI, OriginalMI, false);
 }
 
 // Returns true if qf32 input is from a multiplier unit
 bool HexagonXQFloatGenerator::checkIfInputFromMult32(Register Reg) {
-  MachineInstr *Def = MRI->getVRegDef(Reg);
-  if (!Def)
-    return false;
-
-  // if the definition is a copy, we need to analyze its def again
-  if (Def->getOpcode() == TargetOpcode::COPY) {
-    Register SrcReg = Def->getOperand(1).getReg();
-    if (SrcReg.isValid())
-      return checkIfInputFromMult32(SrcReg);
-    return false;
-  } else if (Def->getOpcode() == TargetOpcode::REG_SEQUENCE) {
-    Register SrcReg1 = Def->getOperand(1).getReg();
-    Register SrcReg2 = Def->getOperand(2).getReg();
-    bool isTrue = false;
-    if (SrcReg1.isValid())
-      isTrue |= checkIfInputFromMult32(SrcReg1);
-    if (SrcReg2.isValid())
-      isTrue |= checkIfInputFromMult32(SrcReg2);
-    return isTrue;
-  } else
-    return llvm::is_contained(XQFPMult32, Def->getOpcode());
+  return checkIfInputFromOpcodes(Reg, XQFPMult32, MRI, OriginalMI, true);
 }
 
 // Returns true if qf16 input is from a multiplier unit
 bool HexagonXQFloatGenerator::checkIfInputFromMult16(Register Reg) {
-  MachineInstr *Def = MRI->getVRegDef(Reg);
-  if (!Def)
-    return false;
+  return checkIfInputFromOpcodes(Reg, XQFPMult16, MRI, OriginalMI, false);
+}
 
-  // if the definition is a copy, we need to analyze its def again
-  if (Def->getOpcode() == TargetOpcode::COPY) {
-    Register SrcReg = Def->getOperand(1).getReg();
-    if (SrcReg.isValid())
-      return checkIfInputFromMult16(SrcReg);
-    return false;
-  } else
-    return llvm::is_contained(XQFPMult16, Def->getOpcode());
+// A mux preserves QFloat when both selected values have the same format.
+// Zero has the same representation in IEEE and QFloat.
+bool HexagonXQFloatGenerator::isQFloatReg(Register Reg, bool is32bit) {
+  SmallVector<Register, 8> Worklist{Reg};
+  SmallDenseSet<Register, 8> Visited;
+  while (!Worklist.empty()) {
+    Register Input = Worklist.pop_back_val();
+    if (!Input.isVirtual())
+      return false;
+    if (!Visited.insert(Input).second)
+      continue;
+    MachineInstr *Def = getQFloatDef(Input, MRI, OriginalMI);
+    if (!Def)
+      return false;
+    switch (Def->getOpcode()) {
+    case TargetOpcode::COPY:
+      Worklist.push_back(Def->getOperand(1).getReg());
+      break;
+    case Hexagon::V6_vmux:
+      Worklist.push_back(Def->getOperand(2).getReg());
+      Worklist.push_back(Def->getOperand(3).getReg());
+      break;
+    case Hexagon::V6_vd0:
+      break;
+    default:
+      if (!(is32bit ? HII->isQFP32Instr(Def) : HII->isQFP16Instr(Def)))
+        return false;
+    }
+  }
+  return true;
 }
 
 // Generates sf = qf32 instruction or hf = qf16 intruction
@@ -850,40 +863,41 @@ bool HexagonXQFloatGenerator::convertIfInputToNonHVX(MachineInstr &MI,
                                                      bool is32bit) {
   Register NewR;
   bool Changed = false;
-  ;
-  Register Dest = MI.getOperand(0).getReg();
-
-  // Iterate over all uses of the Def we are analyzing
-  for (auto &MO : make_range(MRI->use_begin(Dest), MRI->use_end())) {
-    MachineInstr *UseMI = MO.getParent();
-    // Omit if the use is a REG_SEQUENCE instruction, since the only
-    // use of REG_SEQUENCE in qf context is transforming to IEEE.
-    // Omit for use in DBG instructions.
-    // Omit for use in PHI instructions since PHI result can be used as a qf
-    // operand.
-    if (UseMI->getOpcode() == TargetOpcode::REG_SEQUENCE ||
-        UseMI->getOpcode() == TargetOpcode::DBG_VALUE ||
-        UseMI->getOpcode() == TargetOpcode::DBG_LABEL ||
-        UseMI->getOpcode() == TargetOpcode::PHI)
+  SmallVector<MachineInstr *, 8> Worklist{&MI};
+  SmallPtrSet<MachineInstr *, 8> Visited;
+  while (!Worklist.empty()) {
+    MachineInstr *Def = Worklist.pop_back_val();
+    if (!Visited.insert(Def).second)
       continue;
+    Register Dest = Def->getOperand(0).getReg();
+    // Iterate over all uses of the Def we are analyzing.
+    for (auto &MO : make_early_inc_range(MRI->use_operands(Dest))) {
+      MachineInstr *UseMI = MO.getParent();
+      // Omit if the use is a REG_SEQUENCE instruction, since the only
+      // use of REG_SEQUENCE in qf context is transforming to IEEE.
+      // Omit for use in DBG instructions.
+      // Omit for use in PHI instructions since PHI result can be used as a qf
+      // operand.
+      if (UseMI->getOpcode() == TargetOpcode::REG_SEQUENCE ||
+          UseMI->getOpcode() == TargetOpcode::DBG_VALUE ||
+          UseMI->getOpcode() == TargetOpcode::DBG_LABEL ||
+          UseMI->getOpcode() == TargetOpcode::PHI)
+        continue;
 
-    // If 32-bit operand
-    if (is32bit) {
-      // If it is a copy instruction, we need to analyze it uses
-      if (UseMI->getOpcode() == TargetOpcode::COPY)
-        return convertIfInputToNonHVX(*UseMI, /* 32 bit */ true);
-      if (!HII->usesQFOperand(UseMI)) {
-        createConvertInstr(UseMI, NewR, Dest, /*32 bit*/ true);
-        MO.setReg(NewR);
-        Changed = true;
+      // COPY and a same-format mux preserve the QFloat representation. Convert
+      // their result only at consumers that actually require IEEE operands.
+      if ((UseMI->isCopy() && UseMI->getOperand(0).getReg().isVirtual()) ||
+          (UseMI->getOpcode() == Hexagon::V6_vmux &&
+           isQFloatReg(UseMI->getOperand(0).getReg(), is32bit))) {
+        Worklist.push_back(UseMI);
+        continue;
       }
-      // If 16-bit operand
-    } else {
-      // If it is a copy instruction, we need to analyze it uses
-      if (UseMI->getOpcode() == TargetOpcode::COPY)
-        return convertIfInputToNonHVX(*UseMI, /* 16 bit */ false);
-      if (!HII->usesQFOperand(UseMI)) {
-        createConvertInstr(UseMI, NewR, Dest, /*16 bit*/ false);
+
+      bool UsesQFloat = is32bit
+                            ? HII->usesQF32Operand(UseMI, MO.getOperandNo())
+                            : HII->usesQF16Operand(UseMI, MO.getOperandNo());
+      if (!UsesQFloat) {
+        createConvertInstr(UseMI, NewR, Dest, is32bit);
         MO.setReg(NewR);
         Changed = true;
       }
