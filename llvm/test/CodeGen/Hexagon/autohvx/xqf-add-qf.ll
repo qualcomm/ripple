@@ -1,6 +1,6 @@
 ; Tests strict-ieee mode for XQFloat for inputs to add/sub 16 and 32-bits. Tests for only Strict-IEEE mode.
 
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -hexagon-qfloat-mode=strict-ieee \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true -hexagon-qfloat-mode=strict-ieee \
 ; RUN: -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s --enable-var-scope
 
 ; Test qf16 = vadd(hf ,hf) when no input is from adder

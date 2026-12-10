@@ -3,7 +3,7 @@
 
 ; REQUIRES: asserts
 ; RUN: llc -O2 -mtriple=hexagon -mattr=+hvxv81,+hvx-length128B \
-; RUN: -hexagon-qfloat-mode=lossy \
+; RUN: -enable-xqf-gen=true -hexagon-qfloat-mode=lossy \
 ; RUN: -debug-only=handle-qfp -enable-postra-xqf-check < %s 2>&1 -o - | FileCheck %s
 
 ; CHECK: [HandleConvertToQfCopies]       Processing Copy:  renamable [[V0:\$v[0-9]+]] = COPY

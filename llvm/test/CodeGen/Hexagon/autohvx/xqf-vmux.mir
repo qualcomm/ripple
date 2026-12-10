@@ -1,11 +1,11 @@
 # Preserve QFloat values through same-format vmux instructions.
 # RUN: llc -mtriple=hexagon-unknown-elf -mcpu=hexagonv81 \
 # RUN:   -mattr=+hvxv81,+hvx-length128b,+hvx-qfloat \
-# RUN:   -run-pass=hexagon-xqfloat-generator -hexagon-qfloat-mode=ieee \
+# RUN:   -run-pass=hexagon-xqfloat-generator -hexagon-qfloat-mode=ieee -enable-xqf-gen=true \
 # RUN:   -verify-machineinstrs %s -o - | FileCheck %s --check-prefixes=CHECK,IEEE
 # RUN: llc -mtriple=hexagon-unknown-elf -mcpu=hexagonv79 \
 # RUN:   -mattr=+hvxv79,+hvx-length128b,+hvx-qfloat \
-# RUN:   -run-pass=hexagon-xqfloat-generator -hexagon-qfloat-mode=strict-ieee \
+# RUN:   -run-pass=hexagon-xqfloat-generator -hexagon-qfloat-mode=strict-ieee -enable-xqf-gen=true \
 # RUN:   -verify-machineinstrs %s -o - | FileCheck %s --check-prefixes=CHECK,STRICT
 
 --- |

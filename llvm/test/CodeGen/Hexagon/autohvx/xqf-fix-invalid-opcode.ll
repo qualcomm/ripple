@@ -1,6 +1,6 @@
 ; Test that the correct vadd(qf32, sf) is generated instead of
 ; vadd(sf,sf).
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true \
 ; RUN: -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s
 
 ; CHECK-LABEL: main:

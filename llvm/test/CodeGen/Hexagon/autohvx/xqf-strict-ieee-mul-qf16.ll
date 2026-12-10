@@ -1,6 +1,6 @@
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true \
 ; RUN: -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv79,+hvx-length128B < %s | FileCheck %s
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -force-hvx-float \
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -force-hvx-float -enable-xqf-gen=true \
 ; RUN: -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv81,+hvx-length128B < %s | FileCheck %s
 
 ; Test qf16 = vmpy(qf16 ,qf16) when both inputs are from vadd instruction

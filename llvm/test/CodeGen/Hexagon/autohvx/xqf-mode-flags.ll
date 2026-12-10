@@ -1,15 +1,30 @@
 ; Test that qfloat mode flags invoke correct code generation.
 
 ; REQUIRES: asserts
+; Selecting a non-legacy mode does not enable XQFloat generation by default.
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 \
+; RUN: -mattr=+hvxv81,+hvx-length128b -hexagon-qfloat-mode=ieee \
+; RUN: -debug-only=hexagon-xqf-gen < %s -o /dev/null 2>&1 \
+; RUN: | FileCheck %s --allow-empty --check-prefix=DISABLED
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 \
+; RUN: -mattr=+hvxv81,+hvx-length128b -hexagon-qfloat-mode=strict-ieee \
+; RUN: -debug-only=hexagon-xqf-gen < %s -o /dev/null 2>&1 \
+; RUN: | FileCheck %s --allow-empty --check-prefix=DISABLED
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 \
+; RUN: -mattr=+hvxv81,+hvx-length128b -hexagon-qfloat-mode=lossy \
+; RUN: -debug-only=hexagon-xqf-gen < %s -o /dev/null 2>&1 \
+; RUN: | FileCheck %s --allow-empty --check-prefix=DISABLED
+; DISABLED-NOT: Generating code for
+
 ; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -march=hexagon \
 ; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79 -verify-machineinstrs \
 ; RUN: -hexagon-qfloat-mode=strict-ieee  \
-; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer < %s\
+; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer -enable-xqf-gen < %s\
 ; RUN:  2>&1 | FileCheck %s  --check-prefix=STRICT-IEEE
 ; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -march=hexagon \
 ; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv81 -verify-machineinstrs \
 ; RUN: -hexagon-qfloat-mode=strict-ieee  \
-; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer < %s\
+; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer -enable-xqf-gen < %s\
 ; RUN:  2>&1 | FileCheck %s  --check-prefix=STRICT-IEEE
 ; STRICT-IEEE: Generating code for STRICT-IEEE mode
 ; STRICT-IEEE-NOT: Running QFPOptimzer Pass
@@ -18,12 +33,12 @@
 ; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -march=hexagon \
 ; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79 -verify-machineinstrs \
 ; RUN: -hexagon-qfloat-mode=ieee \
-; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer < %s\
+; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer -enable-xqf-gen < %s\
 ; RUN: 2>&1 | FileCheck %s  --check-prefix=IEEE
 ; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -march=hexagon \
 ; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv81 -verify-machineinstrs \
 ; RUN: -hexagon-qfloat-mode=ieee \
-; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer < %s\
+; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer -enable-xqf-gen < %s\
 ; RUN: 2>&1 | FileCheck %s  --check-prefix=IEEE
 ; IEEE: Generating code for IEEE mode
 ; IEEE-NOT: Running QFPOptimzer Pass
@@ -32,29 +47,20 @@
 ; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -march=hexagon \
 ; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79 -hexagon-qfloat-mode=lossy \
 ; RUN: -verify-machineinstrs -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer\
-; RUN: < %s 2>&1 | FileCheck %s  --check-prefix=LOSSY
+; RUN: -enable-xqf-gen  < %s 2>&1 | FileCheck %s  --check-prefix=LOSSY
 ; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -march=hexagon \
 ; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv81 -hexagon-qfloat-mode=lossy \
 ; RUN: -verify-machineinstrs -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer\
-; RUN: < %s 2>&1 | FileCheck %s  --check-prefix=LOSSY
+; RUN: -enable-xqf-gen  < %s 2>&1 | FileCheck %s  --check-prefix=LOSSY
 ; LOSSY: Generating code for LOSSY mode
 ; LOSSY-NOT: Running QFPOptimzer Pass
-
-; An explicit false value overrides the mode-based default.
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 \
-; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79 -verify-machineinstrs \
-; RUN: -hexagon-qfloat-mode=ieee -enable-xqf-gen=false \
-; RUN: -debug-only=hexagon-xqf-gen < %s -o /dev/null 2>&1 \
-; RUN: | FileCheck %s --allow-empty --check-prefix=DISABLED
-; DISABLED-NOT: Generating code for IEEE mode
 
 
 ; The default mode is LEGACY.
 ; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -march=hexagon \
 ; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv79  -verify-machineinstrs \
-; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer < %s\
+; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer -enable-xqf-gen < %s\
 ; RUN:  2>&1 | FileCheck %s  --check-prefix=LEGACY
-; Even an explicit enable does not override legacy mode.
 ; RUN: llc -O2 -march=hexagon -mcpu=hexagonv81 -march=hexagon \
 ; RUN: -mattr=+hvx-ieee-fp,+hvx-length128b,+hvxv81  -verify-machineinstrs \
 ; RUN: -debug-only=hexagon-xqf-gen,hexagon-qfp-optimizer -enable-xqf-gen < %s\

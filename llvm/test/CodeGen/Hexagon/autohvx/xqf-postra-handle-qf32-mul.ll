@@ -5,7 +5,7 @@
 ; after the instruction.
 ; XFAIL: *
 ; NOTE: XFAIL until Hexagon HVX IEEE→QFloat isel translation is upstreamed; remove XFAIL when that lands.
-; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv79,+hvx-length128B -debug-only=handle-qfp -o /dev/null  < %s 2>&1 | FileCheck %s
+; RUN: llc -O2 -march=hexagon -mcpu=hexagonv79 -force-hvx-float -enable-xqf-gen=true -hexagon-qfloat-mode=strict-ieee -mattr=+hvxv79,+hvx-length128B -debug-only=handle-qfp -o /dev/null  < %s 2>&1 | FileCheck %s
 
 ; CHECK: Instruction:   renamable [[V5:\$v[0-9]+]] = V6_vmpy_qf32 killed renamable [[V14:\$v[0-9]+]], killed renamable [[V4:\$v[0-9]+]]
 ; CHECK: Property: 1 ,0

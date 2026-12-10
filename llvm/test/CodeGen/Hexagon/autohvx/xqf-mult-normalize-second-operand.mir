@@ -4,7 +4,7 @@
 
 # RUN: llc -mtriple=hexagon-unknown-elf -mattr=+hvxv79,+hvx-length128b,+hvx-qfloat \
 # RUN:   -run-pass=hexagon-xqfloat-generator -hexagon-qfloat-mode=strict-ieee \
-# RUN:   %s -o - | FileCheck %s
+# RUN:   -enable-xqf-gen=true %s -o - | FileCheck %s
 
 --- |
   define void @mul_secondconv() { ret void }

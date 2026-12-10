@@ -1,6 +1,6 @@
 ; For v81, tests if correct vsub instructions are generated under different conditions
 
-; RUN:   llc -mtriple=hexagon-unknown-elf -mhvx -mcpu=hexagonv81 -mattr=+hvxv81,+hvx-length128b,+hvx-qfloat \
+; RUN:   llc -mtriple=hexagon-unknown-elf -mhvx -mcpu=hexagonv81 -mattr=+hvxv81,+hvx-length128b,+hvx-qfloat -enable-xqf-gen=true \
 ; RUN: -enable-rem-conv=true -hexagon-qfloat-mode=ieee < %s | FileCheck %s
 
 ; The convert instruction before vsub should be removed and vsub opcode changed to take in qf32 as op2

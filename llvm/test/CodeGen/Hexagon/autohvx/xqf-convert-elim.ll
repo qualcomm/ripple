@@ -2,10 +2,10 @@
 
 ; REQUIRES: asserts
 ; RUN: llc -mtriple=hexagon-unknown-elf -mhvx -mcpu=hexagonv79 -mattr=+hvxv79,+hvx-length128b,+hvx-qfloat \
-; RUN: -enable-rem-conv=true -hexagon-qfloat-mode=ieee -verify-machineinstrs \
+; RUN: -enable-rem-conv=true -enable-xqf-gen=true -hexagon-qfloat-mode=ieee -verify-machineinstrs \
 ; RUN: -debug-print < %s 2>&1 -o /dev/null | FileCheck %s
 ; RUN: llc -mtriple=hexagon-unknown-elf -mhvx -mcpu=hexagonv79 -mattr=+hvxv79,+hvx-length128b,+hvx-qfloat \
-; RUN: -enable-rem-conv=true -hexagon-qfloat-mode=lossy -verify-machineinstrs \
+; RUN: -enable-rem-conv=true -enable-xqf-gen=true -hexagon-qfloat-mode=lossy -verify-machineinstrs \
 ; RUN: -debug-print < %s 2>&1 -o /dev/null | FileCheck %s
 
 ; Single use of convert reg. The convert should be deleted.
