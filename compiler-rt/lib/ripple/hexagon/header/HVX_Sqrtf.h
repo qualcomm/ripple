@@ -67,7 +67,7 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_sqrtf(f32t32 vx) {
 
     xbits = ripple_reinterp_u32(BS, x);
 
-    // Evil FP bit-level hacking from Quake III (from quake3/code/game/q_math.c)
+    // Implementation based on wikipedia.org/wiki/Fast_inverse_square_root
     xbits = 0x5F3759DFu - (xbits >> 1);
     float y = ripple_reinterp_f32(BS, xbits);
 

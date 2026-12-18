@@ -2178,97 +2178,70 @@ void Ripple::initFuncRPOT() {
 }
 
 void Ripple::replaceDivCalls() {
-  // Only replace operations with a matching Ripple runtime entry point.
+  // Replace a vector division by a call to divf/divf16/divi/divu/divi16/divu16
+  // when a Ripple candidate implements that call (e.g., ripple_ew_pure_divf
+  // from HVX_MathLib.h). Only i16/i32, f16 and f32 are supported.
+  auto ScalarDivName = [](const BinaryOperator &Div) -> StringRef {
+    Type *Ty = Div.getType();
+    switch (Div.getOpcode()) {
+    case Instruction::FDiv:
+      if (Ty->isFloatTy())
+        return "divf";
+      if (Ty->isHalfTy())
+        return "divf16";
+      return "";
+    case Instruction::SDiv:
+      if (Ty->isIntegerTy(32))
+        return "divi";
+      if (Ty->isIntegerTy(16))
+        return "divi16";
+      return "";
+    case Instruction::UDiv:
+      if (Ty->isIntegerTy(32))
+        return "divu";
+      if (Ty->isIntegerTy(16))
+        return "divu16";
+      return "";
+    default:
+      return "";
+    }
+  };
 
+  Module &Mod = *F.getParent();
   for (auto &I : make_early_inc_range(instructions(F))) {
-    auto &TS = getRippleShape(&I);
+    auto *Div = dyn_cast<BinaryOperator>(&I);
+    if (!Div)
+      continue;
+    const TensorShape &TS = getRippleShape(Div);
     if (TS.isScalar())
       continue;
-    if (auto *BinOpI = dyn_cast<BinaryOperator>(&I)) {
-      if (BinOpI->getOpcode() == Instruction::UDiv ||
-          BinOpI->getOpcode() == Instruction::SDiv) {
-        Value *LHS = BinOpI->getOperand(0);
-        Value *RHS = BinOpI->getOperand(1);
+    StringRef Name = ScalarDivName(*Div);
+    if (Name.empty())
+      continue;
 
-        Type *LHSTy = LHS->getType();
-        Type *RHSTy = RHS->getType();
+    Value *LHS = Div->getOperand(0);
+    Value *RHS = Div->getOperand(1);
+    Type *Ty = Div->getType();
+    FunctionCallee DivFunc =
+        Mod.getOrInsertFunction(Name, FunctionType::get(Ty, {Ty, Ty}, false));
+    CallInst *DivCall =
+        IRBuilder<>(Div).CreateCall(DivFunc, {LHS, RHS}, Name + "_val");
+    setRippleShape(DivCall, TS);
 
-        if ((LHSTy->isIntegerTy(16) || LHSTy->isIntegerTy(32)) &&
-            (RHSTy->isIntegerTy(16) || RHSTy->isIntegerTy(32))) {
-          auto &Mod = *F.getParent();
-
-          FunctionCallee TestDivFunc =
-              (BinOpI->getOpcode() == Instruction::UDiv)
-                  ? (LHSTy->isIntegerTy(16)
-                         ? Mod.getFunction("ripple_ew_pure_divu16")
-                         : Mod.getFunction("ripple_ew_pure_divu"))
-                  : (LHSTy->isIntegerTy(16)
-                         ? Mod.getFunction("ripple_ew_pure_divi16")
-                         : Mod.getFunction("ripple_ew_pure_divi"));
-
-          if (TestDivFunc) {
-            FunctionType *FTy =
-                FunctionType::get(BinOpI->getType(), {LHSTy, RHSTy}, false);
-
-            FunctionCallee DivFunc =
-                (BinOpI->getOpcode() == Instruction::UDiv)
-                    ? (LHSTy->isIntegerTy(16)
-                           ? Mod.getOrInsertFunction("divu16", FTy)
-                           : Mod.getOrInsertFunction("divu", FTy))
-                    : (LHSTy->isIntegerTy(16)
-                           ? Mod.getOrInsertFunction("divi16", FTy)
-                           : Mod.getOrInsertFunction("divi", FTy));
-
-            IRBuilder<> DivuBuilder(BinOpI);
-            CallInst *DivCallOp =
-                DivuBuilder.CreateCall(DivFunc, {LHS, RHS}, "divu_val");
-
-            setRippleShape(DivCallOp, TS);
-
-            invalidateRippleDataFor(BinOpI);
-            auto It = BinOpI->getIterator();
-            ReplaceInstWithValue(It, DivCallOp);
-          }
-        }
-      } else if (BinOpI->getOpcode() == Instruction::FDiv) {
-        Value *LHS = BinOpI->getOperand(0);
-        Value *RHS = BinOpI->getOperand(1);
-
-        Type *LHSTy = LHS->getType();
-        Type *RHSTy = RHS->getType();
-
-        if (LHSTy->isBFloatTy() || RHSTy->isBFloatTy())
-          continue;
-
-        if ((LHSTy->is16bitFPTy() || LHSTy->isFloatTy()) &&
-            (RHSTy->is16bitFPTy() || RHSTy->isFloatTy())) {
-          auto &Mod = *F.getParent();
-
-          FunctionCallee TestDivFunc =
-              (LHSTy->isFloatTy()) ? Mod.getFunction("ripple_ew_pure_divf")
-                                   : Mod.getFunction("ripple_ew_pure_divf16");
-
-          if (TestDivFunc) {
-            FunctionType *FTy =
-                FunctionType::get(BinOpI->getType(), {LHSTy, RHSTy}, false);
-
-            FunctionCallee DivFunc =
-                (LHSTy->isFloatTy()) ? Mod.getOrInsertFunction("divf", FTy)
-                                     : Mod.getOrInsertFunction("divf16", FTy);
-
-            IRBuilder<> DivfBuilder(BinOpI);
-            CallInst *DivCallOp =
-                DivfBuilder.CreateCall(DivFunc, {LHS, RHS}, "divf_val");
-
-            setRippleShape(DivCallOp, TS);
-
-            invalidateRippleDataFor(BinOpI);
-            auto It = BinOpI->getIterator();
-            ReplaceInstWithValue(It, DivCallOp);
-          }
-        }
-      }
+    // Keep the division unless a candidate matches the call, as call
+    // vectorization would otherwise scalarize it.
+    if (!findExternalRippleFunctionFor(DivCall, /*RequiresMask=*/false)) {
+      invalidateRippleDataFor(DivCall);
+      DivCall->eraseFromParent();
+      if (auto *Decl = dyn_cast<Function>(DivFunc.getCallee());
+          Decl && Decl->isDeclaration() && Decl->use_empty())
+        Decl->eraseFromParent();
+      continue;
     }
+
+    invalidateRippleDataFor(Div);
+    auto It = Div->getIterator();
+    ReplaceInstWithValue(It, DivCall);
   }
 }
 
