@@ -10,7 +10,10 @@
 
 #pragma once
 #include "HVX_Cbrtf.h"
+#include "HVX_Erf.h"
 #include "HVX_Expf.h"
+#include "HVX_Gamma.h"
+#include "HVX_Hypotf.h"
 #include "HVX_Logf.h"
 #include "HVX_MathTrig.h"
 #include "HVX_MathTrigfp16.h"
@@ -23,7 +26,9 @@
 #include "HVX_fmaxfmin.h"
 #include "HVX_ldexp_frexp.h"
 #include "HVX_logbf.h"
+#include "HVX_modf.h"
 #include "HVX_nextafter.h"
+#include "HVX_remainderf.h"
 #include "__ripple_func_attribs.h"
 #include <hexagon_types.h>
 #include <ripple.h>
@@ -1092,11 +1097,7 @@ DEFINE_MATH_INTRINSIC_VARIANT_UNARY(RIPPLE_CANDIDATE_INLINE, floor, f, f32t32,
 #if __has_Float16__
 DEFINE_MATH_INTRINSIC_VARIANT_UNARY(RIPPLE_CANDIDATE_INLINE, floor, f16, f16t64,
                                     i32t32, ew_pure_, )
-#endif // __has_Float16__
-// The FP32 candidates require the v68+ HVX math wrappers above.
-#if __HVX_ARCH__ >= 68
-DEFINE_MATH_INTRINSIC_VARIANT_BINARY(RIPPLE_CANDIDATE_INLINE, hypot, f, f32t32,
-                                     i32t32, ew_pure_, )
+// ripple_ew_pure_hypotf (the plain f32 variant) comes from HVX_Hypotf.h.
 DEFINE_MATH_INTRINSIC_VARIANT_BINARY(RIPPLE_CANDIDATE_INLINE, hypot, f, f32t32,
                                      i32t32, ew_pure_, _safe)
 DEFINE_MATH_INTRINSIC_VARIANT_BINARY(RIPPLE_CANDIDATE_INLINE, hypot, f, f32t32,
@@ -1140,13 +1141,6 @@ DEFINE_MATH_INTRINSIC_VARIANT_UNARY(RIPPLE_CANDIDATE_INLINE, log10, f, f32t32,
 #if __has_Float16__
 DEFINE_MATH_INTRINSIC_VARIANT_UNARY(RIPPLE_CANDIDATE_INLINE, log10, f16, f16t64,
                                     i32t32, ew_pure_, _fast)
-#endif // __has_Float16__
-// The FP32 candidates require the v68+ HVX math wrappers above.
-#if __HVX_ARCH__ >= 68
-DEFINE_MATH_INTRINSIC_VARIANT_BINARY(RIPPLE_CANDIDATE_INLINE, pow, f, f32t32,
-                                     i32t32, ew_pure_, )
-#endif // __HVX_ARCH__ >= 68
-#if __has_Float16__
 DEFINE_MATH_INTRINSIC_VARIANT_BINARY(RIPPLE_CANDIDATE_INLINE, pow, f16, f16t64,
                                      i32t32, ew_pure_, )
 DEFINE_MATH_INTRINSIC_VARIANT_BINARY(RIPPLE_CANDIDATE_INLINE, pow, f16, f16t64,

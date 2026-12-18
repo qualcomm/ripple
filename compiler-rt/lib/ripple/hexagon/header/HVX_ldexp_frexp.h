@@ -156,7 +156,10 @@ RIPPLE_INTRIN_INLINE float __ripple_ldexpf(float num, int32_t exp) {
     // subnormal whose result becomes normal is encoded incorrectly.
     int32_t lz = __builtin_clz(mantissa) - 9; // disregard leading 8 exp bits
                                               // + 1 sign bit.
-    old_exp = -126 - lz;
+    // The leading mantissa bit sits at position 22 - lz, so the value is
+    // 1.m * 2^(22 - lz - 149) = 1.m * 2^(-127 - lz). (frexp wants the
+    // 0.5 <= |frac| < 1 normalization and so uses -126 - lz; ldexp must not.)
+    old_exp = -127 - lz;
     mantissa = (mantissa << (lz + 1)) & 0x7FFFFFu;
   }
 
@@ -170,10 +173,22 @@ RIPPLE_INTRIN_INLINE float __ripple_ldexpf(float num, int32_t exp) {
     // num was finite and (num * 2^exp) is infinite
     result_binary = (0xFFu << 23) | sign_bit;
   } else if (new_exp < -126) {
-    // (num * 2^exp) is subnormal
+    // (num * 2^exp) is subnormal, so the significand has to come down to the
+    // fixed 2^-149 scale that subnormals are stored at. Bits fall off the
+    // bottom, so round to nearest even rather than truncating. A tie that
+    // rounds up carries into the exponent field, which then encodes the
+    // smallest normal number -- exactly the right answer.
+    uint32_t significand = mantissa | (1u << 23);
     int32_t shift = -126 - new_exp;
-    result_binary =
-        (shift < 24 ? ((mantissa | (1u << 23)) >> shift) : 0u) | sign_bit;
+    uint32_t rounded = 0;
+    if (shift <= 24) {
+      uint32_t half = 1u << (shift - 1);
+      uint32_t discarded = significand & ((half << 1) - 1);
+      rounded = significand >> shift;
+      if ((discarded > half) | ((discarded == half) & (rounded & 1u)))
+        ++rounded;
+    }
+    result_binary = rounded | sign_bit;
   } else {
     // both num and (num * 2^exp) are finite.
     result_binary = sign_bit | (((uint32_t)(new_exp + 127)) << 23) | mantissa;
@@ -210,7 +225,10 @@ RIPPLE_INTRIN_INLINE _Float16 __ripple_ldexpf16(_Float16 num, int16_t exp) {
     int16_t lz = (int16_t)(__builtin_clz(mantissa) - 22); // mantissa is stored
                                                           // in the low 10 bits
                                                           // of a 32-bit value.
-    old_exp = (int16_t)(-14 - lz);
+    // The leading mantissa bit sits at position 9 - lz, so the value is
+    // 1.m * 2^(9 - lz - 24) = 1.m * 2^(-15 - lz). (frexp wants the
+    // 0.5 <= |frac| < 1 normalization and so uses -14 - lz; ldexp must not.)
+    old_exp = (int16_t)(-15 - lz);
     mantissa = (uint16_t)((mantissa << (lz + 1)) & 0x3FFu);
   }
 
@@ -224,11 +242,19 @@ RIPPLE_INTRIN_INLINE _Float16 __ripple_ldexpf16(_Float16 num, int16_t exp) {
     // num was finite and (num * 2^exp) is infinite
     result_binary = (0x1Fu << 10) | sign_bit; // INF with num's sign
   } else if (new_exp < -14) {
-    // (num * 2^exp) is subnormal
-    int16_t shift = -14 - new_exp;
-    result_binary =
-        (shift < 11 ? (uint16_t)((mantissa | (1u << 10)) >> shift) : 0u) |
-        sign_bit;
+    // (num * 2^exp) is subnormal: see __ripple_ldexpf, which rounds the
+    // same way.
+    uint16_t significand = (uint16_t)(mantissa | (1u << 10));
+    int16_t shift = (int16_t)(-14 - new_exp);
+    uint16_t rounded = 0;
+    if (shift <= 11) {
+      uint16_t half = (uint16_t)(1u << (shift - 1));
+      uint16_t discarded = (uint16_t)(significand & ((half << 1) - 1));
+      rounded = (uint16_t)(significand >> shift);
+      if ((discarded > half) | ((discarded == half) & (rounded & 1u)))
+        ++rounded;
+    }
+    result_binary = rounded | sign_bit;
   } else {
     // both num and (num * 2^exp) are finite.
     result_binary = sign_bit | (((uint16_t)(new_exp + 15)) << 10) | mantissa;

@@ -116,6 +116,27 @@ RIPPLE_INTRIN_INLINE float __ripple_exp_ldexpf(float x, int exp) {
   return result;
 }
 
+// Returns expf(x) for x in (-104, 88.73) with 4-ulp accuracy.
+RIPPLE_INTRIN_INLINE float
+__ripple_expf_for_expx_nonfinite_positive(ripple_block_t BS, float x) {
+  const float ONE_OVER_LOG2 = 1.4426950408889634f;
+  const float LN2_HI = 0.693145751953125f;
+  const float LN2_LO = 1.428606765330187045e-6f;
+  float x_div_ln2 = x * ONE_OVER_LOG2;
+  float round_bias = x_div_ln2 < 0.0f ? -0.5f : 0.5f;
+  int x_div_ln2_round =
+      _VEC_TO_RIPPLE(32, int, BS,
+                     _ripple_internal_w_from_sf(_RIPPLE_TO_VEC(
+                         32, float, BS, x_div_ln2 + round_bias)));
+
+  // Cody-Waite Style remainder to avoid precision loss in computing the
+  // fractional part.
+  float x_remainder = (x - x_div_ln2_round * LN2_HI) - x_div_ln2_round * LN2_LO;
+  float x_div_ln2_frac = x_remainder * ONE_OVER_LOG2;
+  float exp2_x_div_ln2_frac = __ripple_exp_exp2f_onmodrlehalf(x_div_ln2_frac);
+  return __ripple_exp_ldexpf(exp2_x_div_ln2_frac, x_div_ln2_round);
+}
+
 RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_expf(f32t32 vx) {
   // High-level overview.
   // 1. Use the identity expf(x) = exp2f(x / log(2))
@@ -140,23 +161,7 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_expf(f32t32 vx) {
     // e^x underflows for large -ve x values.
     y = ripple_broadcast(BS, 0b1, 0.f);
   } else {
-    const float ONE_OVER_LOG2 = 1.4426950408889634f;
-    const float LN2_HI = 0.693145751953125f;
-    const float LN2_LO = 1.428606765330187045e-6f;
-    float x_div_ln2 = x * ONE_OVER_LOG2;
-    float round_bias = x_div_ln2 < 0.0f ? -0.5f : 0.5f;
-    int x_div_ln2_round =
-        _VEC_TO_RIPPLE(32, int, BS,
-                       _ripple_internal_w_from_sf(_RIPPLE_TO_VEC(
-                           32, float, BS, x_div_ln2 + round_bias)));
-
-    // Cody-Waite Style remainder to avoid precision loss in computing the
-    // fractional part.
-    float x_remainder =
-        (x - x_div_ln2_round * LN2_HI) - x_div_ln2_round * LN2_LO;
-    float x_div_ln2_frac = x_remainder * ONE_OVER_LOG2;
-    float exp2_x_div_ln2_frac = __ripple_exp_exp2f_onmodrlehalf(x_div_ln2_frac);
-    y = __ripple_exp_ldexpf(exp2_x_div_ln2_frac, x_div_ln2_round);
+    y = __ripple_expf_for_expx_nonfinite_positive(BS, x);
   }
   return _RIPPLE_TO_VEC(32, float, BS, y);
 }

@@ -47,11 +47,24 @@ RIPPLE_CANDIDATE_INLINE f32t32 ripple_ew_pure_fdimf(f32t32 vx, f32t32 vy) {
   float y = _VEC_TO_RIPPLE(32, float, BS, vy);
   float result = ripple_broadcast(BS, 0b1, 0.0f);
 
-  // Include unordered inputs so subtraction propagates NaNs.
-  if (!(x <= y)) {
+  if (x > y) {
     result = x - y;
   }
-  // Otherwise return +0, including for equal infinities and signed zeros.
+  // Otherwise +0, including for equal infinities and signed zeros.
+
+  // HVX computes in qf32, which has no infinities, so the subtraction above
+  // returns garbage whenever either operand is infinite. The comparison is
+  // still meaningful there, so redo the selection without subtracting.
+  if (__builtin_isinf(x) || __builtin_isinf(y)) {
+    result = x > y ? __builtin_inff() : 0.0f;
+  }
+
+  // HVX only has ordered float compares, so a NaN operand falls through the
+  // comparison above into the +0 result.
+  if (__builtin_isnan(x) || __builtin_isnan(y)) {
+    result = __builtin_nanf("");
+  }
+
   return _RIPPLE_TO_VEC(32, float, BS, result);
 }
 
@@ -62,11 +75,21 @@ RIPPLE_CANDIDATE_INLINE f16t64 ripple_ew_pure_fdimf16(f16t64 vx, f16t64 vy) {
   _Float16 y = _VEC_TO_RIPPLE(64, _Float16, BS, vy);
   _Float16 result = ripple_broadcast(BS, 0b1, (_Float16)0.0f);
 
-  // Include unordered inputs so subtraction propagates NaNs.
-  if (!(x <= y)) {
+  if (x > y) {
     result = x - y;
   }
-  // Otherwise return +0, including for equal infinities and signed zeros.
+  // Otherwise +0, including for equal infinities and signed zeros.
+
+  // See ripple_ew_pure_fdimf: infinities cannot survive the qf16 subtraction
+  // and NaNs cannot survive the ordered comparison.
+  if (__builtin_isinf(x) || __builtin_isinf(y)) {
+    result = x > y ? (_Float16)__builtin_inff() : (_Float16)0.0f;
+  }
+
+  if (__builtin_isnan(x) || __builtin_isnan(y)) {
+    result = (_Float16)__builtin_nanf("");
+  }
+
   return _RIPPLE_TO_VEC(64, _Float16, BS, result);
 }
 #endif // __has_Float16__
